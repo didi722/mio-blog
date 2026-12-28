@@ -14,7 +14,7 @@
             if (!window.sitoAvviato) document.documentElement.classList.remove('js');
         });
     </script>
-    <link rel="stylesheet" href="../style.css">
+    <link rel="stylesheet" href="../style.css?v=2">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script defer src="https://cloud.umami.is/script.js" data-website-id="18b729fd-53b5-4d74-b93a-8829beae9207"></script>
 </head>
@@ -60,7 +60,7 @@
     </nav>
 
     <main>
-        <article class="full-article">
+        <article class="full-article" data-slug="donne-corpi">
             <nav class="breadcrumbs" aria-label="Percorso">
             <a href="../index.html">Home</a>
             <i class="fa-solid fa-chevron-right"></i>
@@ -242,97 +242,9 @@ E l’energia vitale dell’uomo si calmerà.<sup class="nota-link" id="ref13"><
         <i class="fa-solid fa-arrow-up"></i>
     </button>
 
-    <script src="../database.js"></script>
-    <script src="../script.js"></script> 
+    <script src="../database.js?v=2"></script>
+    <script src="../script.js?v=2"></script> 
 
-    <script>
-    // FUNZIONE CORRETTA
-    function calcolaTempoLettura() {
-        const articleBody = document.querySelector('.article-body');
-        const readingTimeElement = document.getElementById('reading-time');
-
-        if (articleBody && readingTimeElement) {
-            // Usiamo textContent per assicurarci di leggere il testo pulito
-            const text = articleBody.textContent || "";
-            const wordsPerMinute = 200; 
-            const words = text.trim().split(/\s+/).filter(w => w.length > 0);
-            const noOfWords = words.length;
-
-            if (noOfWords > 0) {
-                const minutes = Math.ceil(noOfWords / wordsPerMinute);
-                readingTimeElement.innerText = `Tempo di lettura stimato: ${minutes} min.`;
-            }
-        }
-    }
-
-    // 2. ID Articolo
-    const currentArticleId = 1; 
-    const articleData = ARCHIVIO_ARTICOLI.find(art => art.id === currentArticleId);
-
-    if (articleData) {
-        popolaNextArticle(articleData.slug);
-        document.getElementById('main-title').innerText = articleData.titolo;
-        document.getElementById('breadcrumb-current').innerText = articleData.titolo;
-        document.getElementById('main-subtitle').innerText = articleData.anteprima;
-        document.getElementById('main-date').innerText = formattaData(articleData.dataISO);
-        
-        // --- SPOSTA DATA IN FONDO SU MOBILE ---
-        if (window.innerWidth <= 768) {
-            const dateElement = document.getElementById('main-date');
-            const articleBody = document.querySelector('.article-body');
-            if (dateElement && articleBody) {
-                articleBody.after(dateElement); 
-                dateElement.classList.add('date-bottom'); 
-            }
-        }
-        
-        // Immagine
-        const imgElement = document.getElementById('main-image');
-        imgElement.src = "../immagini/" + articleData.immagine;
-        imgElement.alt = articleData.titolo;
-
-        // Titolo Browser
-        document.title = articleData.titolo + " - Davide Tomio";
-
-        // --- TAGS CLICCABILI ---
-        const tagsContainer = document.getElementById('article-tags');
-        if (articleData.tags && tagsContainer) {
-            tagsContainer.innerHTML = ''; 
-            articleData.tags.forEach(tag => {
-                const tagElement = document.createElement('a');
-                tagElement.href = `../articoli.html?tag=${encodeURIComponent(tag.toLowerCase())}`;
-                tagElement.className = 'clickable-tag';
-                tagElement.innerText = tag;
-                tagsContainer.appendChild(tagElement);
-            });
-        }
-
-        // --- CHIAMATA ALLA FUNZIONE TEMPO LETTURA ---
-        // Usiamo un timeout minimo per essere sicuri che il testo sia pronto nel DOM
-        setTimeout(calcolaTempoLettura, 50);
-
-        window.addEventListener('scroll', () => {
-            moveProgressBar();
-        });
-
-        function moveProgressBar() {
-            const winScroll = document.body.scrollTop || document.documentElement.scrollTop;
-            const height = document.documentElement.scrollHeight - document.documentElement.clientHeight;
-            const scrolled = (winScroll / height) * 100;
-            
-            const bar = document.getElementById("myBar");
-            if (bar) {
-                bar.style.width = scrolled + "%";
-            }
-        }
-
-        inizializzaReveal();
-        caricaArticoliCorrelati('bibbia-queer');
-
-    } else {
-        console.error("Articolo non trovato nel database.");
-    }
-</script>
 
 <div id="cookie-banner" class="cookie-banner">
     <div class="cookie-content">

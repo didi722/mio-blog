@@ -40,11 +40,7 @@ body {
     color: #333;
     background-color: #f4f4f4;
     overflow-x: hidden;
-    opacity: 1;
-    transition: opacity 0.5s ease;
 }
-
-body.fade-out { opacity: 0; }
 
 * { -webkit-tap-highlight-color: transparent; }
 
@@ -248,10 +244,6 @@ body.fade-out { opacity: 0; }
 .hamburger.open span:nth-child(2) { opacity: 0; transform: translateX(-15px); }
 .hamburger.open span:nth-child(3) { transform: translateY(-9px) rotate(-45deg); }
 
-/* Uscita dalla pagina: la testata torna grande (vince sugli stili scritti dallo script) */
-.main-header.exit-active { height: 120px !important; }
-.main-header.exit-active h1 { font-size: 2.5rem !important; }
-
 @media (max-width: 768px) {
     .logo-link,
     .subtitle { padding-left: 0; }
@@ -311,11 +303,6 @@ body.fade-out { opacity: 0; }
     background-color: rgba(255, 255, 255, 0.1);
 }
 
-.side-menu.exit-active {
-    transform: translateX(100%);
-    transition: transform 0.5s var(--curva-morbida);
-}
-
 /* Linguetta che apre il menu (si vede solo su telefono) */
 .trigger {
     opacity: 0;
@@ -345,7 +332,7 @@ body.fade-out { opacity: 0; }
     .trigger {
         position: fixed;
         top: 50%;
-        right: 0 !important; /* lo script prova a spostarla a menu aperto */
+        right: 0;
         bottom: auto;
         z-index: 2000;
         width: 45px;
@@ -357,6 +344,7 @@ body.fade-out { opacity: 0; }
         justify-content: center;
         overflow: visible;
         opacity: 1;
+        transform: translateY(-50%);
         color: white;
         background-color: var(--oro);
         border-radius: 20px 0 0 20px;
@@ -423,9 +411,13 @@ footer {
     transition: opacity 0.5s ease-in-out, transform 0.5s ease-in-out;
 }
 
-.fade-in-visible {
-    opacity: 1 !important;
-    transform: translateY(0) !important;
+/* Aggiunta dallo script appena la pagina è pronta */
+.container.fade-in-visible,
+.full-article.fade-in-visible,
+#shareMain.fade-in-visible,
+#readingFloat.fade-in-visible {
+    opacity: 1;
+    transform: translateY(0);
 }
 
 body.loaded footer {
@@ -436,8 +428,8 @@ body.loaded footer {
 /* Uscita dalla pagina */
 .container.exit-active,
 .full-article.exit-active {
-    opacity: 0 !important;
-    transform: translateY(30px) !important;
+    opacity: 0;
+    transform: translateY(30px);
     transition: opacity 0.5s ease, transform 0.5s ease;
 }
 
@@ -1538,14 +1530,14 @@ header.article-header {
     cursor: pointer;
     opacity: 0;
     visibility: hidden;
-    transform: translateY(20px);
-    transition: opacity 0.4s var(--curva-morbida), transform 0.4s var(--curva-morbida), background-color 0.3s ease, color 0.3s ease;
+    transform: translateX(100px);
+    transition: opacity 0.4s var(--curva-morbida), transform 0.4s var(--curva-morbida), visibility 0.4s, background-color 0.3s ease, color 0.3s ease;
 }
 
 #backToTop.visible {
     opacity: 1;
     visibility: visible;
-    transform: translateY(0);
+    transform: translateX(0);
 }
 
 #backToTop:hover {
@@ -1588,7 +1580,7 @@ header.article-header {
 #readingFloat:hover {
     color: white;
     background-color: var(--oro);
-    transform: scale(1.1) !important;
+    transform: scale(1.1);
 }
 
 /* Condivisione */
@@ -1627,12 +1619,12 @@ header.article-header {
     transition: opacity 0.5s ease, transform 0.5s ease;
 }
 
-.share-main-btn:hover,
-.share-main-btn.active {
-    color: white !important;
-    background-color: var(--oro) !important;
-    border: 1px solid transparent !important;
-    transform: scale(1.1) !important;
+#shareMain:hover,
+#shareMain.active {
+    color: white;
+    background-color: var(--oro);
+    border: 1px solid transparent;
+    transform: scale(1.1);
 }
 
 .share-options {
@@ -1724,11 +1716,16 @@ header.article-header {
 
 /* Scorrendo in giù su telefono, e uscendo dalla pagina, i pulsanti si nascondono */
 @media (max-width: 768px) {
-    .main-header.header-hidden ~ #readingFloat,
-    .main-header.header-hidden ~ #backToTop {
-        opacity: 0 !important;
-        transform: translateX(100px) !important;
-        pointer-events: none !important;
+    body.comandi-nascosti #shareMain,
+    body.comandi-nascosti #readingFloat {
+        opacity: 0;
+        transform: translateX(100px);
+        pointer-events: none;
+    }
+
+    body.comandi-nascosti .trigger {
+        opacity: 0.6;
+        transform: translateY(-50%) translateX(35px);
     }
 }
 
@@ -1748,7 +1745,7 @@ header.article-header {
         right: 15px;
         left: auto;
         z-index: 1999;
-        display: flex !important; /* lo script alterna display sul "torna su" */
+        display: flex;
         align-items: center;
         justify-content: center;
         width: 40px;
@@ -1770,7 +1767,13 @@ header.article-header {
         font-size: 1rem;
     }
 
-    #backToTop { transition: transform 0.4s var(--curva-morbida), opacity 0.4s; }
+    #backToTop { transition: transform 0.4s var(--curva-morbida), opacity 0.4s, visibility 0.4s; }
+
+    /* Con il tocco il pulsante premuto non deve restare ingrandito */
+    #backToTop.visible:hover,
+    #readingFloat:hover,
+    #shareMain:hover,
+    #shareMain.active { transform: translateX(0); }
 
     .share-options {
         position: fixed;
@@ -1905,10 +1908,7 @@ header.article-header {
     }
 
     .next-article-container,
-    .next-article-container.show {
-        /* !important: lo script prova a spostarla durante lo swipe */
-        transform: rotate(0deg) !important;
-    }
+    .next-article-container.show { transform: rotate(0deg); }
 
     .next-article-container.show {
         right: 0;
