@@ -780,7 +780,6 @@ body.loaded footer {
 }
 
 .tris h2 a { color: var(--inchiostro); text-decoration: none; }
-.tris h2 i { font-size: 0.75rem; color: var(--oro); }
 
 .scorri {
     position: relative;
@@ -836,6 +835,35 @@ body.loaded footer {
 }
 
 .puntini button.attivo::before { background: #fff; }
+
+/* Frecce: solo col mouse, e solo quando è sopra la scheda (col dito si scorre) */
+.freccia {
+    position: absolute;
+    z-index: 20;
+    top: 50%;
+    transform: translateY(-50%);
+    display: grid;
+    place-items: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    font-size: 0.75rem;
+    color: var(--inchiostro);
+    background: rgba(255, 255, 255, 0.85);
+    border: 0;
+    border-radius: 50%;
+    cursor: pointer;
+    opacity: 0;
+    transition: opacity 0.2s ease;
+}
+
+.freccia.indietro { left: 8px; }
+.freccia.avanti { right: 8px; }
+.scorri:hover .freccia, .freccia:focus-visible { opacity: 1; }
+
+@media (hover: none) {
+    .freccia { display: none; }
+}
 
 .scheda-vuota {
     display: flex;

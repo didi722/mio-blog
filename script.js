@@ -110,7 +110,7 @@
             : SEZIONI[sezione] || 'Archivio Articoli';
     }
 
-    // Più schede nello stesso posto, da sfogliare col dito o coi puntini. Restituisce
+    // Più schede nello stesso posto, da sfogliare col dito, coi puntini o con le frecce. Restituisce
     // la funzione che passa alla successiva, se nessuno la sta guardando da vicino
     function preparaSchedeScorrevoli(blocco) {
         const pista = blocco.querySelector('.scorri-pista');
@@ -127,6 +127,9 @@
             puntini.forEach((p, i) => p.classList.toggle('attivo', i === quale()));
         }, { passive: true });
         puntini.forEach((p, i) => p.addEventListener('click', () => vai(i)));
+        // Dall'ultima scheda si ricomincia dalla prima, e viceversa
+        blocco.querySelectorAll('.freccia').forEach((freccia) => freccia.addEventListener('click', () =>
+            vai((quale() + Number(freccia.dataset.passo) + puntini.length) % puntini.length)));
 
         blocco.addEventListener('pointerenter', () => { sopra = true; });
         blocco.addEventListener('pointerleave', () => { sopra = false; ultimoMovimento = Date.now(); });
@@ -174,12 +177,14 @@
         tris.innerHTML = colonne.map(({ chiave, nome, testi }) => {
             const elenco = daRadice('articoli') + (chiave ? `?sezione=${chiave}` : '');
             const titolo = testi.length
-                ? `<a href="${elenco}">${nome} <i class="fa-solid fa-chevron-right"></i></a>`
+                ? `<a href="${elenco}">${nome}</a>`
                 : nome;
             const puntini = testi.length > 1 ? `
                 <div class="puntini">${testi.map((a, i) =>
                     `<button type="button" class="${i ? '' : 'attivo'}" aria-label="${escapaHTML(a.titolo)}"></button>`).join('')}
-                </div>` : '';
+                </div>
+                <button type="button" class="freccia indietro" data-passo="-1" aria-label="Precedente"><i class="fa-solid fa-chevron-left"></i></button>
+                <button type="button" class="freccia avanti" data-passo="1" aria-label="Successivo"><i class="fa-solid fa-chevron-right"></i></button>` : '';
             return `
                 <section class="tris-colonna reveal">
                     <h2>${titolo}</h2>
