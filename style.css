@@ -1074,6 +1074,32 @@ header.article-header {
     border-radius: 0 8px 8px 0;
 }
 
+/* Titoletti, elenchi e link */
+.article-body h3 {
+    margin: 1.8rem 0 1rem;
+    font-size: 1.3rem;
+}
+
+.article-body ul,
+.article-body ol {
+    margin: 0 0 1.5rem;
+    padding-left: 1.6rem;
+}
+
+.article-body li { line-height: 1.8; }
+
+.article-body li ul,
+.article-body li ol { margin: 0; }
+.article-body a { color: var(--oro); }
+
+.box-curiosita ul,
+.box-curiosita ol {
+    margin: 0;
+    padding-left: 1.2rem;
+}
+
+.box-curiosita li { line-height: 1.4; }
+
 /* Figure e riquadri dentro il testo */
 .img-inline {
     display: block;
@@ -1251,10 +1277,12 @@ header.article-header {
 
     .article-body h2 { font-size: 1.5rem; }
     .article-body p { font-size: 1.1rem; }
+    .article-body li { font-size: 1.1rem; }
     .article-body blockquote { font-size: 1.18rem; }
 
     .box-curiosita p,
     .box-curiosita h4 { font-size: 0.95rem; }
+    .box-curiosita li { font-size: 0.95rem; }
 
     .poesia {
         line-height: 1.5;
