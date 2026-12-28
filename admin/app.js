@@ -13,7 +13,7 @@
 
     // Forma di un articolo in _contenuti/articoli/<indirizzo>.json
     const VUOTO = {
-        titolo: '', sottotitolo: '', descrizione: '', data: '', argomenti: [],
+        titolo: '', sottotitolo: '', descrizione: '', data: '', sezione: '', argomenti: [],
         copertina: '', visibile: false, corpo: '', bibliografia: [],
     };
     const GLOSSARIO = '_contenuti/glossario.json';
@@ -278,7 +278,7 @@
                 type: 'checkbox', class: 'interruttore', checked: a.visibile, 'aria-label': `Visibile: ${a.titolo}`,
                 onchange: () => cambiaVisibilita(a.slug, interruttore),
             });
-            const dettagli = [a.data && G.formattaData(a.data), ...a.argomenti].filter(Boolean).join(' · ');
+            const dettagli = [G.SEZIONI[a.sezione], a.data && G.formattaData(a.data), ...a.argomenti].filter(Boolean).join(' · ');
             return h('li', { class: a.visibile ? '' : 'nascosto' },
                 h('a', { href: `#articolo/${a.slug}` },
                     miniatura,
@@ -345,6 +345,8 @@
                 sottotitolo: testo.sottotitolo,
                 descrizione: campi.descrizione.value.trim(),
                 data: campi.data.value,
+                // Si scrive solo per le rubriche
+                ...(campi.sezione.value && { sezione: campi.sezione.value }),
                 argomenti: [...argomenti],
                 copertina,
                 visibile: campi.visibile.checked,
@@ -398,12 +400,16 @@
             campi = {
                 visibile: h('input', { type: 'checkbox', class: 'interruttore', checked: articolo.visibile, onchange: suCambio }),
                 data: h('input', { type: 'date', value: articolo.data, onchange: suCambio }),
+                sezione: h('select', { 'aria-label': 'Sezione', onchange: suCambio },
+                    h('option', { value: '' }, 'Articoli'),
+                    Object.entries(G.SEZIONI).map(([valore, nome]) => h('option', { value: valore }, nome))),
                 indirizzo: h('input', {
                     type: 'text', value: slug || indirizzoProposto || E.slug(articolo.titolo), disabled: Boolean(slug),
                     spellcheck: 'false', oninput: () => { campi.indirizzo.dataset.scelto = '1'; suCambio(); },
                 }),
                 descrizione: h('textarea', { rows: 3, value: articolo.descrizione, oninput: suCambio }),
             };
+            campi.sezione.value = articolo.sezione || '';
             if (indirizzoProposto && indirizzoProposto !== E.slug(articolo.titolo)) campi.indirizzo.dataset.scelto = '1';
             foglio.titolo.addEventListener('input', () => {
                 if (!slug && !campi.indirizzo.dataset.scelto) campi.indirizzo.value = E.slug(foglio.titolo.value);
@@ -451,6 +457,7 @@
             const gruppo = (nome, ...contenuto) => h('div', { class: 'gruppo' }, h('span', { class: 'nome-gruppo' }, nome), contenuto);
             proprieta.replaceChildren(
                 h('label', { class: 'gruppo visibilita' }, h('span', { class: 'nome-gruppo' }, 'Visibile sul sito'), campi.visibile),
+                gruppo('Sezione', campi.sezione),
                 gruppo('Data', campi.data),
                 gruppo('Argomenti', etichette, nuovoArgomento, suggeriti),
                 gruppo('Copertina', riquadroCopertina),

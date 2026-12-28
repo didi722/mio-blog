@@ -11,6 +11,8 @@
     // Se database.js non si carica (es. una virgola mancante) il resto deve funzionare
     const ARCHIVIO = typeof ARCHIVIO_ARTICOLI !== 'undefined' ? ARCHIVIO_ARTICOLI : [];
     const DEFINIZIONI = typeof GLOSSARIO !== 'undefined' ? GLOSSARIO : {};
+    // Rubriche a parte rispetto agli articoli: chiave in database.js → nome
+    const SEZIONI = { opinioni: 'Opinioni', letture: 'Letture' };
 
     const schermoPiccolo = window.matchMedia('(max-width: 768px)');
     const nellaCartellaArticoli = location.pathname.includes('/articoli/');
@@ -92,12 +94,55 @@
         osservaComparsa(contenitore);
     }
 
-    function intestazioneArchivio(tag) {
+    function intestazioneArchivio(tag, sezione) {
         const titolo = $('.archive h2');
         if (!titolo) return;
         titolo.innerHTML = tag
             ? `Articoli su: <span style="color: #af9168;">${escapaHTML(tag)}</span> <a href="articoli.html" style="font-size: 0.8rem; margin-left: 15px; text-decoration: underline; color: #888; font-weight: normal; cursor: pointer;">Mostra tutti</a>`
-            : 'Archivio Articoli';
+            : SEZIONI[sezione] || 'Archivio Articoli';
+    }
+
+    // Home: l'ultimo articolo in grande, i tre precedenti, le rubriche e gli argomenti
+    function preparaHome() {
+        const evidenza = $('.in-evidenza');
+        if (!evidenza) return;
+
+        const [ultimo, ...precedenti] = dalPiuRecente().filter((a) => !a.sezione);
+        if (ultimo) evidenza.innerHTML = `
+            <a class="evidenza-immagine" href="${linkArticolo(ultimo.slug)}" tabindex="-1" aria-hidden="true">
+                <img src="${daRadice('immagini/' + ultimo.immagine)}" alt="">
+            </a>
+            <div class="evidenza-testo">
+                <p class="date">${formattaData(ultimo.dataISO)}</p>
+                <h2><a href="${linkArticolo(ultimo.slug)}">${escapaHTML(ultimo.titolo)}</a></h2>
+                <p>${escapaHTML(ultimo.anteprima)}</p>
+                <a class="btn-view-all" href="${linkArticolo(ultimo.slug)}">Leggi <i class="fa-solid fa-chevron-right"></i></a>
+            </div>`;
+
+        const griglia = $('.posts-grid:not(#related-posts-container)');
+        if (griglia && precedenti.length) disegnaArticoli(precedenti.slice(0, 3), griglia, 'home');
+
+        // Una rubrica compare quando ha almeno un testo pubblicato
+        $('.rubriche').innerHTML = Object.entries(SEZIONI).map(([chiave, nome]) => {
+            const testi = dalPiuRecente().filter((a) => a.sezione === chiave).slice(0, 3);
+            if (!testi.length) return '';
+            return `
+                <section class="rubrica rubrica-${chiave}">
+                    <h2><a href="${daRadice('articoli.html')}?sezione=${chiave}">${nome} <i class="fa-solid fa-chevron-right"></i></a></h2>
+                    <ul>${testi.map((a) => `
+                        <li><a href="${linkArticolo(a.slug)}">
+                            <img src="${daRadice('immagini/' + a.immagine)}" alt="" loading="lazy">
+                            <span><strong>${escapaHTML(a.titolo)}</strong>${escapaHTML(a.anteprima)}</span>
+                        </a></li>`).join('')}
+                    </ul>
+                </section>`;
+        }).join('');
+
+        // Gli argomenti con almeno due testi, dal più frequente
+        const quanti = new Map();
+        ARCHIVIO.forEach((a) => a.tags.forEach((t) => quanti.set(t, (quanti.get(t) || 0) + 1)));
+        $('.argomenti').innerHTML = [...quanti].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1])
+            .map(([t]) => `<a href="${daRadice('articoli.html')}?tag=${encodeURIComponent(t)}">${escapaHTML(t)}</a>`).join('');
     }
 
     // In fondo a un articolo: i tre con più argomenti in comune (a parità, i più recenti)
@@ -117,25 +162,29 @@
     function preparaElenchi() {
         if (!ARCHIVIO.length) return;
 
-        // Home: gli ultimi tre articoli
-        const griglia = $('.posts-grid:not(#related-posts-container)');
-        if (griglia) disegnaArticoli(dalPiuRecente().slice(0, 3), griglia, 'home');
+        preparaHome();
 
         const elenco = $('.posts-list');
         if (!elenco) return;
 
-        const articoli = dalPiuRecente();
-        const tag = new URLSearchParams(location.search).get('tag');
+        const parametri = new URLSearchParams(location.search);
+        const tag = parametri.get('tag');
+        const sezione = !tag && SEZIONI[parametri.get('sezione')] ? parametri.get('sezione') : null;
+        const articoli = dalPiuRecente().filter((a) => !sezione || a.sezione === sezione);
+        if (sezione) {
+            $('.breadcrumbs .current').textContent = SEZIONI[sezione];
+            document.title = `${SEZIONI[sezione]} - Davide Tomio`;
+        }
         const iniziali = tag
             ? articoli.filter((a) => a.tags.some((t) => t.toLowerCase() === tag.toLowerCase()))
             : articoli;
-        intestazioneArchivio(tag);
+        intestazioneArchivio(tag, sezione);
         disegnaArticoli(iniziali, elenco, 'archivio');
 
         perId('search-input')?.addEventListener('input', (e) => {
             const cercato = e.target.value.toLowerCase().trim();
             const contiene = (testo) => testo.toLowerCase().includes(cercato);
-            intestazioneArchivio(null);
+            intestazioneArchivio(null, sezione);
             disegnaArticoli(
                 articoli.filter((a) => contiene(a.titolo) || contiene(a.anteprima) || a.tags.some(contiene)),
                 elenco, 'archivio');
@@ -282,8 +331,19 @@
         if (!menu) return;
 
         const pagina = location.pathname.split('/').pop() || 'index.html';
+        // Le rubriche entrano nel menu, prima di "Chi sono", quando hanno qualcosa dentro
+        Object.entries(SEZIONI).forEach(([chiave, nome]) => {
+            if (!ARCHIVIO.some((a) => a.sezione === chiave)) return;
+            const voce = document.createElement('a');
+            voce.href = `${daRadice('articoli.html')}?sezione=${chiave}`;
+            voce.textContent = nome;
+            menu.insertBefore(voce, menu.querySelector('a[href$="chi-sono.html"]'));
+        });
+
+        const sezione = new URLSearchParams(location.search).get('sezione');
+        const qui = SEZIONI[sezione] ? `${pagina}?sezione=${sezione}` : pagina;
         menu.querySelectorAll('a').forEach((link) => {
-            if (link.getAttribute('href').replace('../', '') === pagina) link.classList.add('active');
+            if (link.getAttribute('href').replace('../', '') === qui) link.classList.add('active');
         });
 
         const apriChiudi = (e) => {

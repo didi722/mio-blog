@@ -8,7 +8,9 @@
 
     const SITO = 'https://davidetomio.it';
     // Va aumentata insieme a quella di index.html quando cambia style.css
-    const VERSIONE_STILE = '3';
+    const VERSIONE_STILE = '4';
+    // Oltre agli articoli veri e propri (senza sezione)
+    const SEZIONI = { opinioni: 'Opinioni', letture: 'Letture' };
 
     const escHTML = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
     const escAttr = (t) => escHTML(t).replace(/"/g, '&quot;');
@@ -69,6 +71,9 @@ ${voci.map((v) => `<li>${v}</li>`).join('\n')}
             `<a class="clickable-tag" href="../articoli.html?tag=${encodeURIComponent(tag.toLowerCase())}">${escHTML(tag)}</a>`
         ).join('');
 
+        const sezione = SEZIONI[a.sezione] ? a.sezione : '';
+        const elencoSezione = sezione ? `../articoli.html?sezione=${sezione}` : '../articoli.html';
+
         return `<!DOCTYPE html>
 <!-- Generata dall'editor: le modifiche fatte a mano vengono sovrascritte -->
 <html lang="it">
@@ -127,14 +132,15 @@ ${descrizione ? `    <meta name="description" content="${escAttr(descrizione)}">
 <nav class="side-menu" id="side-menu">
     <a href="../index.html">Home</a>
     <a href="../articoli.html">Articoli</a>
+    <a href="../chi-sono.html">Chi sono</a>
 </nav>
 
 <main>
-    <article class="full-article" data-slug="${slug}">
+    <article class="full-article" data-slug="${slug}"${sezione ? ` data-sezione="${sezione}"` : ''}>
         <nav class="breadcrumbs" aria-label="Percorso">
             <a href="../index.html">Home</a>
             <i class="fa-solid fa-chevron-right"></i>
-            <a href="../articoli.html">Articoli</a>
+            <a href="${elencoSezione}">${SEZIONI[sezione] || 'Articoli'}</a>
             <i class="fa-solid fa-chevron-right"></i>
             <span class="current" id="breadcrumb-current">${titolo}</span>
         </nav>
@@ -228,8 +234,8 @@ ${sezioneNote(note)}${sezioneBibliografia(a.bibliografia)}
     <i class="fa-solid fa-arrow-up"></i>
 </button>
 
-<script src="../database.js?v=2"></script>
-<script src="../script.js?v=2"></script>
+<script src="../database.js?v=3"></script>
+<script src="../script.js?v=3"></script>
 
 <div id="cookie-banner" class="cookie-banner">
     <div class="cookie-content">
@@ -257,6 +263,7 @@ ${[
             campo('anteprima', a.sottotitolo || ''),
             campo('immagine', a.copertina || ''),
             campo('tags', a.argomenti),
+            ...(SEZIONI[a.sezione] ? [campo('sezione', a.sezione)] : []),
         ].join(',\n')}
     }`);
         const termini = Object.keys(glossario).sort((a, b) => a.localeCompare(b, 'it'))
@@ -282,7 +289,7 @@ ${termini.join(',\n')}
         const visibili = articoli.filter((a) => a.visibile).sort(perData);
         return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[voce('', '1.0'), voce('articoli.html', '0.8'), ...visibili.map((a) => voce(`articoli/${a.slug}.html`, '0.9'))].join('\n')}
+${[voce('', '1.0'), voce('articoli.html', '0.8'), voce('chi-sono.html', '0.5'), ...visibili.map((a) => voce(`articoli/${a.slug}.html`, '0.9'))].join('\n')}
 </urlset>
 `;
     }
@@ -298,5 +305,5 @@ ${[voce('', '1.0'), voce('articoli.html', '0.8'), ...visibili.map((a) => voce(`a
         return risultato;
     }
 
-    return { pagina, database, sitemap, file, numeraNote, formattaData, escHTML };
+    return { pagina, database, sitemap, file, numeraNote, formattaData, escHTML, SEZIONI };
 });

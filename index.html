@@ -5,6 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Davide Tomio - Storico delle religioni</title>
     <link rel="icon" href="https://davidetomio.it/immagini/logo.png" type="image/png">
+    <meta name="description" content="Davide Tomio, storico delle religioni: articoli su Giappone, Buddhismo e storia delle religioni.">
     <link rel="canonical" href="https://davidetomio.it/">
     <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
     <script>
@@ -14,7 +15,7 @@
             if (!window.sitoAvviato) document.documentElement.classList.remove('js');
         });
     </script>
-    <link rel="stylesheet" href="style.css?v=3">
+    <link rel="stylesheet" href="style.css?v=4">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script defer src="https://cloud.umami.is/script.js" data-website-id="18b729fd-53b5-4d74-b93a-8829beae9207"></script>
 </head>
@@ -56,25 +57,26 @@
     <nav class="side-menu" id="side-menu">
         <a href="index.html">Home</a>
         <a href="articoli.html">Articoli</a>
+        <a href="chi-sono.html">Chi sono</a>
     </nav>
 
-    <main class="container">
-        <section class="bio reveal"> <h2>Ciao, sono Davide.</h2>
-            <h2>Storico delle religioni e ricercatore indipendente.</h2>
-            <p>Esploro i confini tra sacro, rito e mito, con un amore viscerale per il Giappone e il Buddhismo.
-Dopo anni passati tra libri, biblioteche e viaggi in Giappone, ho deciso di creare questo spazio per condividere ciò che mi affascina: dalle antiche pratiche mediche dei monasteri medievali ai pellegrinaggi sul Monte Fuji. Questo spazio nasce per dare voce a quelle storie sommerse che ribaltano la nostra prospettiva sul sacro e ci svelano una religione lontana dai luoghi comuni.</p>
-        </section>
+    <main class="container home">
+        <section class="in-evidenza reveal"></section>
 
         <section class="posts">
-            <h2 class="reveal">Ultimi articoli</h2>
-    
-            <div class="posts-grid"></div> <div class="view-all-container reveal">
-                <a href="articoli.html" class="btn-view-all">
-                    Esplora l'archivio completo
-                    <i class="fa-solid fa-chevron-right"></i>
-                </a>
-            </div>
+            <div class="posts-grid"></div>
         </section>
+
+        <div class="rubriche reveal"></div>
+
+        <nav class="argomenti reveal" aria-label="Argomenti"></nav>
+
+        <div class="view-all-container reveal">
+            <a href="articoli.html" class="btn-view-all">
+                Tutti gli articoli
+                <i class="fa-solid fa-chevron-right"></i>
+            </a>
+        </div>
 
     <footer>
         <div class="footer-content">
@@ -88,8 +90,8 @@ Dopo anni passati tra libri, biblioteche e viaggi in Giappone, ho deciso di crea
         </div>
     </footer>
 
-    <script src="database.js?v=2"></script>
-    <script src="script.js?v=2"></script>
+    <script src="database.js?v=3"></script>
+    <script src="script.js?v=3"></script>
 
 </body>
 </html>
