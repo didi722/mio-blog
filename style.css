@@ -848,27 +848,6 @@ body.loaded footer {
     border-radius: 12px;
 }
 
-/* Home: argomenti */
-.argomenti {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 10px;
-    margin-top: 50px;
-}
-
-.argomenti a {
-    padding: 8px 18px;
-    border-radius: 50px;
-    background: var(--crema);
-    border: 1px solid #eadfca;
-    color: #6d5a3c;
-    text-decoration: none;
-}
-
-.argomenti a:hover { background: var(--oro); color: #fff; }
-.argomenti + .view-all-container { margin-top: 30px; }
-
 /* Chi sono */
 .chi-sono {
     display: grid;
@@ -890,7 +869,6 @@ body.loaded footer {
     .evidenza-testo p { margin: 8px 0; font-size: 1rem; }
     .home .tris { grid-template-columns: 1fr; width: auto; padding: 0; gap: 24px; }
     .scheda-vuota { height: 100px; }
-    .argomenti { margin-top: 30px; }
     .chi-sono { grid-template-columns: 1fr; gap: 10px; padding-top: 25px; }
 }
 

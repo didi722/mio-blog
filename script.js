@@ -142,7 +142,7 @@
     }
 
     // Home: l'ultimo articolo in grande; sotto, tre colonne (gli articoli precedenti,
-    // le ultime opinioni, le ultime letture) e gli argomenti
+    // le ultime opinioni, le ultime letture)
     function preparaHome() {
         const evidenza = $('.in-evidenza');
         if (!evidenza) return;
@@ -192,12 +192,6 @@
             pista.querySelectorAll('.reveal').forEach((el) => el.classList.remove('reveal'));
             return preparaSchedeScorrevoli(colonna.querySelector('.scorri'));
         }));
-
-        // Gli argomenti con almeno due testi, dal più frequente
-        const quanti = new Map();
-        ARCHIVIO.forEach((a) => a.tags.forEach((t) => quanti.set(t, (quanti.get(t) || 0) + 1)));
-        $('.argomenti').innerHTML = [...quanti].filter(([, n]) => n > 1).sort((a, b) => b[1] - a[1])
-            .map(([t]) => `<a href="${daRadice('articoli.html')}?tag=${encodeURIComponent(t)}">${escapaHTML(t)}</a>`).join('');
     }
 
     // In fondo a un articolo: i tre con più argomenti in comune (a parità, i più recenti)
