@@ -9,15 +9,6 @@
     <link rel="canonical" href="https://davidetomio.it/articoli/bar-do.html">
     <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
     <script>
-    (function() {
-    const savedTheme = localStorage.getItem('theme');
-    const systemDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-    if (savedTheme === 'dark' || (!savedTheme && systemDark)) {
-        document.documentElement.classList.add('dark-mode');
-    }
-    })();
-    </script>
-    <script>
         // Le animazioni di ingresso nascondono i contenuti solo se JavaScript funziona
         document.documentElement.classList.add('js');
         addEventListener('load', function () {
