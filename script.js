@@ -100,10 +100,25 @@
             : 'Archivio Articoli';
     }
 
+    // In fondo a un articolo: i tre con più argomenti in comune (a parità, i più recenti)
+    function preparaCorrelati() {
+        const contenitore = perId('related-posts-container');
+        const attuale = ARCHIVIO.find((a) => a.slug === $('.full-article')?.dataset.slug);
+        if (!contenitore || !attuale) return;
+
+        const inComune = (art) => art.tags.filter((tag) => attuale.tags.includes(tag)).length;
+        const scelti = dalPiuRecente()
+            .filter((art) => art !== attuale)
+            .sort((a, b) => inComune(b) - inComune(a))
+            .slice(0, 3);
+        disegnaArticoli(scelti, contenitore, 'home');
+    }
+
     function preparaElenchi() {
         if (!ARCHIVIO.length) return;
 
-        const griglia = $('.posts-grid');
+        // Home: gli ultimi tre articoli
+        const griglia = $('.posts-grid:not(#related-posts-container)');
         if (griglia) disegnaArticoli(dalPiuRecente().slice(0, 3), griglia, 'home');
 
         const elenco = $('.posts-list');
@@ -257,6 +272,7 @@
     function impostaMenu(aperto) {
         perId('side-menu')?.classList.toggle('active', aperto);
         perId('hamburger')?.classList.toggle('open', aperto);
+        document.body.classList.toggle('menu-aperto', aperto);
         const icona = $('.trigger i');
         if (icona) icona.className = aperto ? 'fa-solid fa-xmark' : 'fa-solid fa-bars-staggered';
     }
@@ -714,6 +730,7 @@
 
         preparaArticolo();           // per primo: imposta il titolo usato dalla condivisione
         preparaElenchi();
+        preparaCorrelati();
         preparaMenu();
         preparaCambioPagina();
         preparaScorrimento();

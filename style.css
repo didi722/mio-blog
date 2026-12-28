@@ -350,6 +350,7 @@ body {
         border-radius: 20px 0 0 20px;
         box-shadow: -2px 0 10px rgba(0, 0, 0, 0.2);
         will-change: transform, opacity;
+        transition: right 0.4s var(--curva-morbida), opacity 0.5s ease, transform 0.5s ease;
     }
 }
 
@@ -1726,6 +1727,13 @@ header.article-header {
     body.comandi-nascosti .trigger {
         opacity: 0.6;
         transform: translateY(-50%) translateX(35px);
+    }
+
+    /* A menu aperto la linguetta (con la X) sta accanto al menu, non sotto */
+    body.menu-aperto .trigger {
+        right: 250px;
+        opacity: 1;
+        transform: translateY(-50%);
     }
 }
 
