@@ -1083,9 +1083,17 @@ body.loaded footer {
 
 
 /* Archivio: articolo, opinione o lettura */
+/* La riga della data va da un bordo all'altro: data a sinistra, pillola a destra */
+.post-item .date {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    align-self: stretch;
+    gap: 10px;
+}
+
 .post-item .tipo {
-    display: inline-block;
-    margin-left: 10px;
+    flex: none;
     padding: 2px 10px;
     font-size: 0.65rem;
     font-weight: 700;
@@ -1096,7 +1104,6 @@ body.loaded footer {
     background: var(--crema);
     border: 1px solid #d9c9a8;
     border-radius: 50px;
-    vertical-align: middle;
 }
 
 
