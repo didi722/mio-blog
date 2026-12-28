@@ -260,7 +260,7 @@ button.copertina .ritratto img { position: absolute; top: 0; left: 0; width: 100
 
 .ritaglio {
     position: relative;
-    width: min(360px, 100%, 60vh);
+    width: min(360px, 100%, 45vh);
     aspect-ratio: 1;
     margin: 0 auto;
     overflow: hidden;
@@ -273,7 +273,8 @@ button.copertina .ritratto img { position: absolute; top: 0; left: 0; width: 100
 
 .ritaglio:active { cursor: grabbing; }
 .ritaglio img { position: absolute; max-width: none; pointer-events: none; }
-dialog input[type='range'] { display: block; width: min(360px, 100%); margin: 14px auto 0; padding: 0; border: 0; background: none; accent-color: var(--oro); }
+dialog label.cursore { display: block; width: min(360px, 100%); margin: 12px auto 0; font-size: 0.78rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; color: var(--grigio); }
+dialog label.cursore input[type='range'] { display: block; width: 100%; margin: 4px 0 0; padding: 0; border: 0; background: none; accent-color: var(--oro); }
 
 /* Chi sono: solo titolo e testo */
 #foglio.semplice .campo-sottotitolo,

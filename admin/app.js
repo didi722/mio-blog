@@ -643,56 +643,84 @@
 
     // ===== Ritaglio =====
 
-    // Riquadro quadrato in cui spostare e ingrandire la foto. Restituisce la parte
-    // visibile in frazioni dell'immagine, o null se si annulla
+    // Riquadro quadrato in cui spostare, ingrandire e ruotare la foto. Restituisce la
+    // parte visibile in frazioni dell'immagine, o null se si annulla
     async function scegliRitaglio(src, attuale) {
         const img = h('img', { alt: '', draggable: 'false' });
         const riquadro = h('div', { class: 'ritaglio', tabindex: '0', 'aria-label': 'Posizione della foto' }, img);
         const zoom = h('input', { type: 'range', min: '1', max: '4', step: '0.01', value: '1', 'aria-label': 'Zoom' });
+        // Il cursore raddrizza; i quarti di giro si fanno col pulsante
+        const inclinazione = h('input', { type: 'range', min: '-45', max: '45', step: '0.5', value: '0', 'aria-label': 'Rotazione' });
+        const quartoDiGiro = h('button', { type: 'button' }, 'Ruota 90°');
         const chiusa = finestra({
-            titolo: 'Ritaglio', contenuto: h('div', {}, riquadro, zoom),
+            titolo: 'Ritaglio',
+            contenuto: h('div', {}, riquadro,
+                h('label', { class: 'cursore' }, 'Zoom', zoom),
+                h('label', { class: 'cursore' }, 'Rotazione', inclinazione),
+                h('div', { class: 'larghezze' }, quartoDiGiro)),
             azioni: [{ testo: 'Annulla', valore: '' }, { testo: 'OK', valore: 'ok', classe: 'primario' }],
         });
         const conferma = document.querySelector('dialog[open] .azioni .primario');
         conferma.disabled = true;
 
-        // lato del riquadro; misure dell'immagine mostrata; spostamento (sempre <= 0)
-        let lato = 0, base = 0, z = 1, x = 0, y = 0;
-        const largo = () => img.naturalWidth * base * z;
-        const alto = () => img.naturalHeight * base * z;
+        // lato del riquadro a schermo; misure dell'immagine; centro inquadrato (in pixel suoi)
+        let lato = 0, W = 0, H = 0, cx = 0, cy = 0, z = 1, quarti = 0;
+        const gradi = () => {
+            const g = (quarti * 90 + Number(inclinazione.value)) % 360;
+            return g > 180 ? g - 360 : g <= -180 ? g + 360 : g;
+        };
+        const angolo = () => gradi() * Math.PI / 180;
+        // Quanto spazio dell'immagine occupa il quadrato ruotato, rispetto al suo lato
+        const ingombro = () => Math.abs(Math.cos(angolo())) + Math.abs(Math.sin(angolo()));
+        // Lato della parte inquadrata: a zoom 1 è la più grande che sta tutta nella foto
+        const inquadrato = () => Math.min(W, H) / ingombro() / z;
+        const scala = () => lato / inquadrato();
         function disegna() {
-            x = Math.min(0, Math.max(lato - largo(), x));
-            y = Math.min(0, Math.max(lato - alto(), y));
-            Object.assign(img.style, { width: `${largo()}px`, height: `${alto()}px`, left: `${x}px`, top: `${y}px` });
-        }
-        // L'ingrandimento tiene fermo il centro del riquadro
-        function ingrandisci(nuovo) {
             if (!lato) return;
-            const prima = z;
+            const mezzo = inquadrato() * ingombro() / 2;
+            cx = Math.min(W - mezzo, Math.max(mezzo, cx));
+            cy = Math.min(H - mezzo, Math.max(mezzo, cy));
+            const k = scala();
+            Object.assign(img.style, {
+                width: `${W * k}px`, height: `${H * k}px`, left: `${lato / 2 - cx * k}px`, top: `${lato / 2 - cy * k}px`,
+                transformOrigin: `${cx * k}px ${cy * k}px`, transform: `rotate(${gradi()}deg)`,
+            });
+        }
+        // Sposta la foto di (dx, dy) sullo schermo, qualunque sia la rotazione
+        function sposta(dx, dy) {
+            if (!lato) return;
+            const c = Math.cos(angolo()), s = Math.sin(angolo()), k = scala();
+            cx -= (dx * c + dy * s) / k;
+            cy -= (dy * c - dx * s) / k;
+            disegna();
+        }
+        function ingrandisci(nuovo) {
             z = Math.min(4, Math.max(1, nuovo));
-            x = lato / 2 - (lato / 2 - x) * (z / prima);
-            y = lato / 2 - (lato / 2 - y) * (z / prima);
             zoom.value = String(z);
             disegna();
         }
         img.addEventListener('load', () => {
             lato = riquadro.clientWidth;
-            base = lato / Math.min(img.naturalWidth, img.naturalHeight);
+            W = img.naturalWidth;
+            H = img.naturalHeight;
+            cx = W / 2;
+            cy = H / 2;
             if (attuale) {
-                z = Math.min(4, Math.max(1, lato / attuale.l / (img.naturalWidth * base)));
-                x = -attuale.x * largo();
-                y = -attuale.y * alto();
-            } else {
-                x = (lato - largo()) / 2;
-                y = (lato - alto()) / 2;
+                const g = attuale.r || 0;
+                quarti = Math.round(g / 90);
+                inclinazione.value = String(g - quarti * 90);
+                cx = (attuale.x + attuale.l / 2) * W;
+                cy = (attuale.y + attuale.a / 2) * H;
+                ingrandisci(Math.min(W, H) / ingombro() / (attuale.l * W));
             }
-            zoom.value = String(z);
             conferma.disabled = false;
             disegna();
         });
         E.mostraImmagine(img, src);
 
         zoom.addEventListener('input', () => ingrandisci(Number(zoom.value)));
+        inclinazione.addEventListener('input', disegna);
+        quartoDiGiro.addEventListener('click', () => { quarti = (quarti + 1) % 4; disegna(); });
         riquadro.addEventListener('wheel', (e) => { e.preventDefault(); ingrandisci(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
         const dita = new Map();
         const distanza = () => {
@@ -709,23 +737,23 @@
             const separazione = dita.size === 2 ? distanza() : 0;
             dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
             if (dita.size === 2) return ingrandisci(z * (distanza() / separazione || 1));
-            x += e.clientX - prima.x;
-            y += e.clientY - prima.y;
-            disegna();
+            sposta(e.clientX - prima.x, e.clientY - prima.y);
         });
         ['pointerup', 'pointercancel'].forEach((tipo) => riquadro.addEventListener(tipo, (e) => dita.delete(e.pointerId)));
         riquadro.addEventListener('keydown', (e) => {
             const passo = { ArrowLeft: [10, 0], ArrowRight: [-10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] }[e.key];
             if (!passo) return;
             e.preventDefault();
-            x += passo[0];
-            y += passo[1];
-            disegna();
+            sposta(...passo);
         });
 
         if ((await chiusa) !== 'ok' || !lato) return null;
         const tondo = (n) => Math.round(n * 1e5) / 1e5;
-        return { x: tondo(-x / largo()), y: tondo(-y / alto()), l: tondo(lato / largo()), a: tondo(lato / alto()) };
+        const q = inquadrato();
+        return {
+            x: tondo((cx - q / 2) / W), y: tondo((cy - q / 2) / H), l: tondo(q / W), a: tondo(q / H),
+            ...(gradi() && { r: gradi() }),
+        };
     }
 
 

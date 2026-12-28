@@ -253,11 +253,15 @@ ${sezioneNote(note)}${sezioneBibliografia(a.bibliografia)}
     }
 
     // Posizione dell'immagine dentro il riquadro quadrato. r: parte visibile, in
-    // frazioni dell'immagine (x, y = angolo; l, a = larghezza e altezza)
+    // frazioni dell'immagine (x, y = angolo; l, a = larghezza e altezza);
+    // r = gradi di rotazione attorno al centro di quella parte
     function stileRitaglio(r) {
         if (!r) return '';
         const pc = (n) => `${Math.round(n * 1e4) / 100}%`;
-        return `width:${pc(1 / r.l)};height:${pc(1 / r.a)};left:${pc(-r.x / r.l)};top:${pc(-r.y / r.a)}`;
+        const rotazione = r.r
+            ? `;transform-origin:${pc(r.x + r.l / 2)} ${pc(r.y + r.a / 2)};transform:rotate(${Number(r.r)}deg)`
+            : '';
+        return `width:${pc(1 / r.l)};height:${pc(1 / r.a)};left:${pc(-r.x / r.l)};top:${pc(-r.y / r.a)}${rotazione}`;
     }
 
     // La pagina Chi sono sta nella radice del sito, non in articoli/
