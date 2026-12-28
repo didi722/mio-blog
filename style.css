@@ -1082,6 +1082,24 @@ body.loaded footer {
 }
 
 
+/* Archivio: articolo, opinione o lettura */
+.post-item .tipo {
+    display: inline-block;
+    margin-left: 10px;
+    padding: 2px 10px;
+    font-size: 0.65rem;
+    font-weight: 700;
+    line-height: 1.6;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: #8a7450;
+    background: var(--crema);
+    border: 1px solid #d9c9a8;
+    border-radius: 50px;
+    vertical-align: middle;
+}
+
+
 /* ===== 7. Pagina articolo ===== */
 
 .breadcrumbs {

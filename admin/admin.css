@@ -146,6 +146,7 @@ label { display: grid; gap: 4px; }
 .elenco .miniatura { flex: none; width: 64px; height: 64px; object-fit: cover; border-radius: 8px; background: #ece9e2; }
 .elenco .testi { display: grid; min-width: 0; }
 .elenco small { color: var(--grigio); }
+.elenco .tipo { display: inline-block; margin-right: 8px; padding: 0 9px; border: 1px solid var(--oro); border-radius: 20px; font-size: 0.72rem; font-weight: 700; text-transform: uppercase; letter-spacing: 1px; }
 .elenco li.nascosto > a { opacity: 0.55; }
 .elenco .visibilita { display: flex; flex: none; align-items: center; gap: 8px; min-width: 112px; justify-content: flex-end; font-size: 0.85rem; color: var(--grigio); }
 

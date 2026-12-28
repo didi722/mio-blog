@@ -13,6 +13,8 @@
     const DEFINIZIONI = typeof GLOSSARIO !== 'undefined' ? GLOSSARIO : {};
     // Rubriche a parte rispetto agli articoli: chiave in database.js → nome
     const SEZIONI = { opinioni: 'Opinioni', letture: 'Letture' };
+    // Che cos'è il singolo testo
+    const TIPI = { opinioni: 'Opinione', letture: 'Lettura' };
 
     const schermoPiccolo = window.matchMedia('(max-width: 768px)');
     const nellaCartellaArticoli = location.pathname.includes('/articoli/');
@@ -82,7 +84,7 @@
                                  onload="this.parentElement.classList.remove('skeleton'); this.style.opacity='1';">
                         </div>
                         <div class="${card ? 'post-content' : 'item-content'}">
-                            <p class="date">${formattaData(art.dataISO)}</p>
+                            <p class="date">${formattaData(art.dataISO)}${card ? '' : `<span class="tipo">${TIPI[art.sezione] || 'Articolo'}</span>`}</p>
                             <h3>${escapaHTML(art.titolo)}</h3>
                             <p class="preview">${escapaHTML(art.anteprima)}</p>
                             <div class="tags-container">${art.tags.map((tag) => `<span class="tag">${escapaHTML(tag)}</span>`).join('')}</div>

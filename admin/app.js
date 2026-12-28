@@ -17,6 +17,7 @@
         copertina: '', visibile: false, corpo: '', bibliografia: [],
     };
     const GLOSSARIO = '_contenuti/glossario.json';
+    const TIPI = { opinioni: 'Opinione', letture: 'Lettura' };
     const CHI_SONO = '_contenuti/chi-sono.json';
     const CHI_SONO_VUOTO = { titolo: 'Chi sono', immagine: '', descrizione: '', corpo: '' };
     const percorsoArticolo = (slug) => `_contenuti/articoli/${slug}.json`;
@@ -284,11 +285,13 @@
                 type: 'checkbox', class: 'interruttore', checked: a.visibile, 'aria-label': `Visibile: ${a.titolo}`,
                 onchange: () => cambiaVisibilita(a.slug, interruttore),
             });
-            const dettagli = [G.SEZIONI[a.sezione], a.data && G.formattaData(a.data), ...a.argomenti].filter(Boolean).join(' · ');
+            const dettagli = [a.data && G.formattaData(a.data), ...a.argomenti].filter(Boolean).join(' · ');
             return h('li', { class: a.visibile ? '' : 'nascosto' },
                 h('a', { href: `#articolo/${a.slug}` },
                     miniatura,
-                    h('span', { class: 'testi' }, h('strong', {}, a.titolo), h('small', {}, dettagli))),
+                    h('span', { class: 'testi' },
+                        h('strong', {}, a.titolo),
+                        h('small', {}, h('span', { class: 'tipo' }, TIPI[a.sezione] || 'Articolo'), dettagli))),
                 h('label', { class: 'visibilita' }, h('span', {}, a.visibile ? 'Visibile' : 'Nascosto'), interruttore));
         }
 
