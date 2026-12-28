@@ -5,8 +5,15 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Articoli - Davide Tomio</title>
     <link rel="icon" href="https://davidetomio.it/immagini/logo.png" type="image/png">
-    <link rel="canonical" href="https://davidetomio.it/articoli">
+    <link rel="canonical" href="https://davidetomio.it/articoli.html">
     <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <script>
+        // Le animazioni di ingresso nascondono i contenuti solo se JavaScript funziona
+        document.documentElement.classList.add('js');
+        addEventListener('load', function () {
+            if (!window.sitoAvviato) document.documentElement.classList.remove('js');
+        });
+    </script>
     <link rel="stylesheet" href="style.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script defer src="https://cloud.umami.is/script.js" data-website-id="18b729fd-53b5-4d74-b93a-8829beae9207"></script>

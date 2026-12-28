@@ -1,8 +1,18 @@
 // --- 1. FUNZIONI DI UTILITÀ ---
 function formattaData(isoString) {
-    const opzioni = { day: 'numeric', month: 'long', year: 'numeric' };
+    const opzioni = { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' };
     const data = new Date(isoString);
     return data.toLocaleDateString('it-IT', opzioni);
+}
+
+// Ctrl/Cmd/Shift+clic: il browser deve poter aprire una nuova scheda o finestra
+function clicModificato(e) {
+    return e.button !== 0 || e.ctrlKey || e.metaKey || e.shiftKey || e.altKey;
+}
+
+function escapaHTML(testo) {
+    const entita = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+    return String(testo).replace(/[&<>"']/g, c => entita[c]);
 }
 
 let lastScrollY = window.scrollY;
@@ -38,14 +48,6 @@ window.addEventListener('scroll', function() {
         let newFont = Math.max(minFont, maxFont - (scrollY * (maxFont - minFont) / 80));
         logo.style.fontSize = newFont + 'rem';
     }
-
-    if (backToTop) {
-    if (window.scrollY > 300) {
-        backToTop.classList.add('visible');
-    } else {
-        backToTop.classList.remove('visible');
-    }
-}
 
     handleStickyTitle();
 
@@ -294,6 +296,7 @@ document.addEventListener("DOMContentLoaded", () => {
         const link = target.closest('a');
 
         if (!link && !isTag) return;
+        if (link && clicModificato(e)) return;
 
         if (link) {
             const href = link.getAttribute('href');
@@ -628,6 +631,10 @@ backToTop.onclick = () => {
             dateElement.classList.add('date-bottom');
         }
     }
+
+    // Tutto è partito: le animazioni di ingresso possono restare attive (vedi <head>)
+    inizializzaReveal();
+    window.sitoAvviato = true;
 });
 
 // --- 4. FUNZIONI DI RENDER E CORRELATI ---
@@ -639,7 +646,7 @@ function renderArticoli(lista, contenitore, tipo, tagAttivo = null) {
     if (archiveTitle && tipo === "archivio") {
         archiveTitle.classList.add('reveal'); 
         archiveTitle.innerHTML = tagAttivo 
-            ? `Articoli su: <span style="color: #af9168;">${tagAttivo}</span> <a href="articoli.html" style="font-size: 0.8rem; margin-left: 15px; text-decoration: underline; color: #888; font-weight: normal; cursor: pointer;">Mostra tutti</a>` 
+            ? `Articoli su: <span style="color: #af9168;">${escapaHTML(tagAttivo)}</span> <a href="articoli.html" style="font-size: 0.8rem; margin-left: 15px; text-decoration: underline; color: #888; font-weight: normal; cursor: pointer;">Mostra tutti</a>` 
             : 'Archivio Articoli';
     }
 
@@ -761,7 +768,7 @@ document.addEventListener("DOMContentLoaded", function() {
         link.addEventListener('click', function(e) {
             const href = this.getAttribute('href');
 
-            if (href && href !== '#' && !href.startsWith('http') && !this.hasAttribute('target')) {
+            if (href && href !== '#' && !href.startsWith('http') && !this.hasAttribute('target') && !clicModificato(e)) {
                 e.preventDefault();
                 
                 isExiting = true; 
@@ -805,6 +812,28 @@ document.addEventListener("DOMContentLoaded", function() {
             }
         });
     });
+});
+
+// Tornando indietro, il browser può ripristinare la pagina dalla cache così com'era
+// quando l'abbiamo lasciata, cioè a dissolvenza conclusa: la riportiamo visibile.
+window.addEventListener('pageshow', function(e) {
+    if (!e.persisted) return;
+    isExiting = false;
+    document.body.classList.remove('fade-out');
+    document.querySelectorAll('.exit-active, .exit-active-float')
+        .forEach(el => el.classList.remove('exit-active', 'exit-active-float'));
+    document.querySelectorAll('.sticky-title-container, #next-article-smart')
+        .forEach(el => { el.style.opacity = ''; el.style.pointerEvents = ''; });
+
+    const luna = document.getElementById('readingFloat');
+    if (luna) {
+        const scura = document.body.classList.contains('reading-dark-mode');
+        luna.innerHTML = scura ? '<i class="fa-solid fa-newspaper"></i>' : '<i class="fa-solid fa-eye"></i>';
+    }
+    if (!localStorage.getItem('cookieConsenso')) {
+        document.getElementById('cookie-banner')?.classList.add('show');
+    }
+    window.dispatchEvent(new Event('scroll'));
 });
 
 // Creazione dinamica di un tooltip per le note
@@ -946,14 +975,14 @@ document.addEventListener('DOMContentLoaded', function() {
 
     // 3. DATABASE DEL GLOSSARIO
     const GLOSSARIO = {
-        "neoconfucianesimo": "Revival culturale del Confucinesimo, fondamentale per la filosofia cinese dal XII-XIII secolo fino praticamente alla caduta dell'Impero cinese. Propone una visione razionale del mondo basata su principi morali e cosmologici che influenzano profondamente la società, la politica e la cultura. L'ordine, la gerarchia e la burocrazia sono alcuni degli accenti fondamentali del neoconfucianesimo.",
+        "neoconfucianesimo": "Revival culturale del Confucianesimo, fondamentale per la filosofia cinese dal XII-XIII secolo fino praticamente alla caduta dell'Impero cinese. Propone una visione razionale del mondo basata su principi morali e cosmologici che influenzano profondamente la società, la politica e la cultura. L'ordine, la gerarchia e la burocrazia sono alcuni degli accenti fondamentali del neoconfucianesimo.",
         "escatologia": "Dal greco 'éskhatos', 'ultimo': pensiero orientato alla fine dei tempi, alla destinazione ultima dell'uomo o del mondo, e, di conseguenza, alla sua possibilità di salvezza.",
         "shogunato": "Sistema politico con a capo un signore militare (<i>shōgun</i> 将軍) che detiene il potere effettivo, mentre l'imperatore rimane come figura simbolica.",
         "essoterico": "Dottrina o insegnamento accessibile, destinato a un pubblico ampio, di facile comprensione e interpretazione.",
         "esoterico": "Dottrina o insegnamento riservato a pochi iniziati, spesso caratterizzato da simbolismo complesso e significati nascosti, accessibile solo attraverso un percorso di apprendimento specifico.",
         "sincretismo": "Fusione di diversi insegnamenti religiosi, convivenza di più elementi differenti provenienti da diverse tradizioni di pensiero.",
         "mandala": "Cosmogramma, diagramma cosmico che rappresenta una geografia o una cartografia sacra. Raffigura divinità di diversa natura e ordini di importanza. In diverse tradizioni buddhiste, i mandala vengono usati come strumento di supporto alla meditazione dei monaci.",
-        "sei regni": "Sei realtà in cui può avvenire la rinascita: tre positivi (degli dèi, dei sem-dèi, degli esseri umani) e tre negativi (degli animali, dei fantasmi, o un inferno). Più è positivo il regno, più è facile intraprendere un percorso di illuminazione e liberarsi dal ciclo samsarico.",
+        "sei regni": "Sei realtà in cui può avvenire la rinascita: tre positivi (degli dèi, dei semidèi, degli esseri umani) e tre negativi (degli animali, dei fantasmi, o un inferno). Più è positivo il regno, più è facile intraprendere un percorso di illuminazione e liberarsi dal ciclo samsarico.",
         "stūpa": "Tipologia di monumento già presente nel Buddhismo indiano, con lo scopo principale di conservare reliquie. La parte finale dello <i>stūpa</i>, stretta e lunga, è stata l’ispirazione architettonica per le pagode dell’Asia orientale.",
         "daimyō": "Titolo di signore feudale in epoca medievale e premoderna.",
         "bodhisattva": "Individuo che raggiunge l’illuminazione ma che, mosso da Compassione verso l’umanità, sceglie di rinunciare al Nirvana per aiutare gli altri esseri umani nel loro percorso di salvezza. L’emergere del concetto di bodhisattva è stato fondamentale per lo sviluppo del Buddhismo Mahāyāna, il troncone di interpretazione del messaggio di Buddha principalmente diffuso in Asia orientale. Esistono svariati bodhisattva diversi, che spesso vengono trattati alla stregua di vere e proprie divinità.",
@@ -1125,21 +1154,12 @@ function closeNextArticleSmart() {
     }
 }
 
-// Aggiorna il listener del pulsante close
+// Chiusura manuale con la X
+const closeBtn = document.getElementById('close-next');
 if (closeBtn) {
     closeBtn.addEventListener('click', (e) => {
         e.stopPropagation(); // Evita che scatti il click sul container
         closeNextArticleSmart();
-    });
-}
-
-// Logica per chiudere il box manualmente
-const closeBtn = document.getElementById('close-next');
-if (closeBtn) {
-    closeBtn.addEventListener('click', function() {
-        const nextBox = document.getElementById('next-article-smart');
-        nextBox.classList.remove('show');
-        nextBox.classList.add('closed-by-user'); 
     });
 }
 
@@ -1171,9 +1191,10 @@ function popolaNextArticle(currentSlug) {
     if (container) {
         // Rimuoviamo eventuali link precedenti per non duplicarli
         container.style.cursor = 'pointer';
+        nextLink.href = hrefFinale;
         container.onclick = (e) => {
-            // Se clicca sulla X, non deve partire il link
-            if (e.target.id === 'close-next' || e.target.closest('#close-next')) return;
+            // La X e il link si gestiscono da soli
+            if (e.target.closest('#close-next, a')) return;
             window.location.href = hrefFinale;
         };
     }

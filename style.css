@@ -759,7 +759,7 @@ header.article-header {
     transform: translateX(-5px);
 }
 
-.reveal {
+:where(.js) .reveal {
     opacity: 0 !important;
     transform: translateY(25px) !important;
     transition: opacity 0.6s cubic-bezier(0.4, 0, 0.2, 1), 
@@ -1398,10 +1398,10 @@ footer {
     will-change: opacity, transform; 
 }
 
-.container, 
-.article-body-wrapper, 
-.full-article, 
-footer{
+:where(.js) .container, 
+:where(.js) .article-body-wrapper, 
+:where(.js) .full-article, 
+:where(.js) footer {
     opacity: 0;
     transform: translateY(20);
     transition: opacity 0.8s ease-in-out, transform 0.8s ease-in-out !important;
@@ -2439,7 +2439,7 @@ html.dark-mode #quote-sharer {
     margin-left: 15px;
     background: none;
     border: none;
-    color: #1c1c1c;
+    color: #af9168;
     cursor: pointer;
     font-size: 20px;
 }
@@ -2900,7 +2900,7 @@ html.dark-mode #quote-sharer {
 }
 
 /* Gestione Dark Mode per le didascalie */
-.dark-mode .article-figcaption {
+body.reading-dark-mode .article-figcaption {
     background: #2a2a2a;
     color: #bbb;
     border-top-color: #444;

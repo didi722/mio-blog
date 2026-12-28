@@ -13,7 +13,7 @@ const ARCHIVIO_ARTICOLI = [
         titolo: "La religione è l'oppio dei popoli",
         slug: "religione-oppio-dei-popoli",
         dataISO: "2026-01-20",
-        anteprima: "L'idea più nota (e malinterpetata) di Marx",
+        anteprima: "L'idea più nota (e malinterpretata) di Marx",
         immagine: "marx.png",
         tags: ["Filosofia", "Religione", "Marx"]
     },
