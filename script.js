@@ -104,16 +104,16 @@
             : SEZIONI[sezione] || 'Archivio Articoli';
     }
 
-    // Più schede nello stesso posto: si sfogliano col dito o coi puntini,
-    // e da sole ogni 6 secondi se nessuno le sta guardando da vicino
+    // Più schede nello stesso posto, da sfogliare col dito o coi puntini. Restituisce
+    // la funzione che passa alla successiva, se nessuno la sta guardando da vicino
     function preparaSchedeScorrevoli(blocco) {
         const pista = blocco.querySelector('.scorri-pista');
         const puntini = [...blocco.querySelectorAll('.puntini button')];
-        if (puntini.length < 2) return;
+        if (puntini.length < 2) return () => {};
 
         const quale = () => Math.round(pista.scrollLeft / pista.clientWidth);
         const vai = (i) => pista.scrollTo({ left: i * pista.clientWidth, behavior: 'smooth' });
-        let ultimoMovimento = Date.now();
+        let ultimoMovimento = 0;
         let sopra = false;
 
         pista.addEventListener('scroll', () => {
@@ -122,19 +122,27 @@
         }, { passive: true });
         puntini.forEach((p, i) => p.addEventListener('click', () => vai(i)));
 
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
         blocco.addEventListener('pointerenter', () => { sopra = true; });
         blocco.addEventListener('pointerleave', () => { sopra = false; ultimoMovimento = Date.now(); });
-        setInterval(() => {
-            if (sopra || document.hidden || blocco.querySelector(':focus-visible')) return;
-            if (Date.now() - ultimoMovimento < 6000) return;
-            ultimoMovimento = Date.now();
+        return () => {
+            // Dopo uno scorrimento a mano si lascia il tempo di leggere
+            if (sopra || blocco.querySelector(':focus-visible') || Date.now() - ultimoMovimento < 3000) return;
             vai((quale() + 1) % puntini.length);
-        }, 500);
+        };
+    }
+
+    // Le colonne scorrono a cascata: centrale, sinistra, destra, una ogni secondo e mezzo
+    function avviaCascata(avanti) {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        const ordine = [1, 0, 2];
+        let turno = 0;
+        setInterval(() => {
+            if (!document.hidden) avanti[ordine[turno++ % ordine.length]]();
+        }, 1500);
     }
 
     // Home: l'ultimo articolo in grande; sotto, tre colonne (gli articoli precedenti,
-    // l'ultima opinione, l'ultima lettura) e gli argomenti
+    // le ultime opinioni, le ultime letture) e gli argomenti
     function preparaHome() {
         const evidenza = $('.in-evidenza');
         if (!evidenza) return;
@@ -154,7 +162,7 @@
         const colonne = [
             { chiave: '', nome: 'Articoli', testi: precedenti.slice(0, 3) },
             ...Object.entries(SEZIONI).map(([chiave, nome]) =>
-                ({ chiave, nome, testi: dalPiuRecente().filter((a) => a.sezione === chiave).slice(0, 1) })),
+                ({ chiave, nome, testi: dalPiuRecente().filter((a) => a.sezione === chiave).slice(0, 3) })),
         ];
         const tris = $('.tris');
         tris.innerHTML = colonne.map(({ chiave, nome, testi }) => {
@@ -175,15 +183,15 @@
                 </section>`;
         }).join('');
 
-        colonne.forEach(({ testi }, i) => {
+        avviaCascata(colonne.map(({ testi }, i) => {
             const colonna = tris.children[i];
             const pista = colonna.querySelector('.scorri-pista');
-            if (!pista) return;
+            if (!pista) return () => {};
             disegnaArticoli(testi, pista, 'home');
             // Compare la colonna intera: le schede fuori vista non devono sfumare mentre scorrono
             pista.querySelectorAll('.reveal').forEach((el) => el.classList.remove('reveal'));
-            preparaSchedeScorrevoli(colonna.querySelector('.scorri'));
-        });
+            return preparaSchedeScorrevoli(colonna.querySelector('.scorri'));
+        }));
 
         // Gli argomenti con almeno due testi, dal più frequente
         const quanti = new Map();
