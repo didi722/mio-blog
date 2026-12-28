@@ -9,7 +9,7 @@
     const SITO = 'https://davidetomio.it';
     // Va aumentata insieme a quella di index.html quando cambia style.css
     const VERSIONE_STILE = '8';
-    const VERSIONE_SCRIPT = '7';
+    const VERSIONE_SCRIPT = '8';
     // Oltre agli articoli veri e propri (senza sezione)
     const SEZIONI = { opinioni: 'Opinioni', letture: 'Letture' };
 
@@ -69,11 +69,11 @@ ${voci.map((v) => `<li>${v}</li>`).join('\n')}
         const descrizione = a.descrizione || a.sottotitolo || '';
         const copertina = a.copertina ? `../immagini/${escAttr(a.copertina)}` : '';
         const argomenti = a.argomenti.map((tag) =>
-            `<a class="clickable-tag" href="../articoli.html?tag=${encodeURIComponent(tag.toLowerCase())}">${escHTML(tag)}</a>`
+            `<a class="clickable-tag" href="../articoli?tag=${encodeURIComponent(tag.toLowerCase())}">${escHTML(tag)}</a>`
         ).join('');
 
         const sezione = SEZIONI[a.sezione] ? a.sezione : '';
-        const elencoSezione = sezione ? `../articoli.html?sezione=${sezione}` : '../articoli.html';
+        const elencoSezione = sezione ? `../articoli?sezione=${sezione}` : '../articoli';
 
         return `<!DOCTYPE html>
 <!-- Generata dall'editor: le modifiche fatte a mano vengono sovrascritte -->
@@ -83,7 +83,7 @@ ${voci.map((v) => `<li>${v}</li>`).join('\n')}
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>${titolo} - Davide Tomio</title>
 ${descrizione ? `    <meta name="description" content="${escAttr(descrizione)}">\n` : ''}    <link rel="icon" href="${SITO}/immagini/logo.png" type="image/png">
-    <link rel="canonical" href="${SITO}/articoli/${slug}.html">
+    <link rel="canonical" href="${SITO}/articoli/${slug}">
     <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
     <script>
         // Le animazioni di ingresso nascondono i contenuti solo se JavaScript funziona
@@ -101,7 +101,7 @@ ${descrizione ? `    <meta name="description" content="${escAttr(descrizione)}">
 <header class="main-header">
     <div class="header-content-brand">
         <div class="brand">
-            <a href="../index.html" class="logo-link">
+            <a href="../" class="logo-link">
                 <h1>Davide Tomio</h1>
             </a>
             <p class="subtitle">Storico delle religioni</p>
@@ -131,15 +131,15 @@ ${descrizione ? `    <meta name="description" content="${escAttr(descrizione)}">
 </div>
 
 <nav class="side-menu" id="side-menu">
-    <a href="../index.html">Home</a>
-    <a href="../articoli.html">Articoli</a>
-    <a href="../chi-sono.html">Chi sono</a>
+    <a href="../">Home</a>
+    <a href="../articoli">Articoli</a>
+    <a href="../chi-sono">Chi sono</a>
 </nav>
 
 <main>
     <article class="full-article" data-slug="${slug}"${sezione ? ` data-sezione="${sezione}"` : ''}>
         <nav class="breadcrumbs" aria-label="Percorso">
-            <a href="../index.html">Home</a>
+            <a href="../">Home</a>
             <i class="fa-solid fa-chevron-right"></i>
             <a href="${elencoSezione}">${SEZIONI[sezione] || 'Articoli'}</a>
             <i class="fa-solid fa-chevron-right"></i>
@@ -175,7 +175,7 @@ ${sezioneNote(note)}${sezioneBibliografia(a.bibliografia)}
         </div>
 
         <div class="article-footer">
-            <a href="../articoli.html" class="back-link">← Torna all'archivio</a>
+            <a href="../articoli" class="back-link">← Torna all'archivio</a>
         </div>
     </article>
 </main>
@@ -240,7 +240,7 @@ ${sezioneNote(note)}${sezioneBibliografia(a.bibliografia)}
 
 <div id="cookie-banner" class="cookie-banner">
     <div class="cookie-content">
-        <p><strong>Questo sito non vende la tua privacy</strong>. Non usiamo cookie di terze parti, ma solo cookie funzionali per migliorare l'esperienza dell'utente. «Non va bene che ogni nostro movimento, ogni emozione, parola e desiderio siano catalogati, manipolati e poi indirizzati verso un futuro già deciso per far guadagnare qualcuno» (Shoshana Zuboff, <i>Il Capitalismo della Sorveglianza</i>). Leggi la <a href="../cookies.html">Cookie Policy</a>.</p>
+        <p><strong>Questo sito non vende la tua privacy</strong>. Non usiamo cookie di terze parti, ma solo cookie funzionali per migliorare l'esperienza dell'utente. «Non va bene che ogni nostro movimento, ogni emozione, parola e desiderio siano catalogati, manipolati e poi indirizzati verso un futuro già deciso per far guadagnare qualcuno» (Shoshana Zuboff, <i>Il Capitalismo della Sorveglianza</i>). Leggi la <a href="../cookies">Cookie Policy</a>.</p>
         <div class="cookie-buttons">
             <button id="accept-cookies" class="cookie-btn accept">Accetta cookie funzionali</button>
         </div>
@@ -265,7 +265,7 @@ ${sezioneNote(note)}${sezioneBibliografia(a.bibliografia)}
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>${titolo} - Davide Tomio</title>
     <link rel="icon" href="https://davidetomio.it/immagini/logo.png" type="image/png">
-${c.descrizione ? `    <meta name="description" content="${escAttr(c.descrizione)}">\n` : ''}    <link rel="canonical" href="https://davidetomio.it/chi-sono.html">
+${c.descrizione ? `    <meta name="description" content="${escAttr(c.descrizione)}">\n` : ''}    <link rel="canonical" href="https://davidetomio.it/chi-sono">
     <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
     <script>
         // Le animazioni di ingresso nascondono i contenuti solo se JavaScript funziona
@@ -283,7 +283,7 @@ ${c.descrizione ? `    <meta name="description" content="${escAttr(c.descrizione
     <header class="main-header">
     <div class="header-content-brand">
         <div class="brand">
-            <a href="index.html" class="logo-link">
+            <a href="./" class="logo-link">
                 <h1>Davide Tomio</h1>
             </a>
             <p class="subtitle">Storico delle religioni</p>
@@ -293,7 +293,7 @@ ${c.descrizione ? `    <meta name="description" content="${escAttr(c.descrizione
 
 <div id="cookie-banner" class="cookie-banner">
     <div class="cookie-content">
-        <p><strong>Questo sito non vende la tua privacy</strong>. Non usiamo cookie di terze parti, ma solo cookie funzionali per migliorare l'esperienza dell'utente. «Non va bene che ogni nostro movimento, ogni emozione, parola e desiderio siano catalogati, manipolati e poi indirizzati verso un futuro già deciso per far guadagnare qualcuno» (Shoshana Zuboff, <i>Il Capitalismo della Sorveglianza</i>). Leggi la <a href="../cookies.html">Cookie Policy</a>.</p>
+        <p><strong>Questo sito non vende la tua privacy</strong>. Non usiamo cookie di terze parti, ma solo cookie funzionali per migliorare l'esperienza dell'utente. «Non va bene che ogni nostro movimento, ogni emozione, parola e desiderio siano catalogati, manipolati e poi indirizzati verso un futuro già deciso per far guadagnare qualcuno» (Shoshana Zuboff, <i>Il Capitalismo della Sorveglianza</i>). Leggi la <a href="cookies">Cookie Policy</a>.</p>
         <div class="cookie-buttons">
             <button id="accept-cookies" class="cookie-btn accept">Accetta cookie funzionali</button>
         </div>
@@ -314,9 +314,9 @@ ${c.descrizione ? `    <meta name="description" content="${escAttr(c.descrizione
 </div>
 
     <nav class="side-menu" id="side-menu">
-        <a href="index.html">Home</a>
-        <a href="articoli.html">Articoli</a>
-        <a href="chi-sono.html">Chi sono</a>
+        <a href="./">Home</a>
+        <a href="articoli">Articoli</a>
+        <a href="chi-sono">Chi sono</a>
     </nav>
 
     <main class="container chi-sono">
@@ -387,7 +387,7 @@ ${termini.join(',\n')}
         const visibili = articoli.filter((a) => a.visibile).sort(perData);
         return `<?xml version="1.0" encoding="UTF-8"?>
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
-${[voce('', '1.0'), voce('articoli.html', '0.8'), voce('chi-sono.html', '0.5'), ...visibili.map((a) => voce(`articoli/${a.slug}.html`, '0.9'))].join('\n')}
+${[voce('', '1.0'), voce('articoli', '0.8'), voce('chi-sono', '0.5'), ...visibili.map((a) => voce(`articoli/${a.slug}`, '0.9'))].join('\n')}
 </urlset>
 `;
     }

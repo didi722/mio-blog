@@ -19,6 +19,12 @@
     const schermoPiccolo = window.matchMedia('(max-width: 768px)');
     const nellaCartellaArticoli = location.pathname.includes('/articoli/');
 
+    // I vecchi indirizzi con .html funzionano ancora, ma nella barra si mostrano senza
+    if (location.pathname.endsWith('.html')) {
+        history.replaceState(history.state, '',
+            location.pathname.replace(/(\/)index\.html$|\.html$/, '$1') + location.search + location.hash);
+    }
+
     let inUscita = false;            // si sta cambiando pagina
     let versoUnaNota = false;        // sospende "leggi un altro" mentre si salta a una nota
     let ultimoScroll = window.scrollY;
@@ -50,7 +56,7 @@
 
     // Percorsi validi sia dalla radice sia dalla cartella articoli/
     const daRadice = (percorso) => (nellaCartellaArticoli ? '../' : '') + percorso;
-    const linkArticolo = (slug) => daRadice(`articoli/${slug}.html`);
+    const linkArticolo = (slug) => daRadice(`articoli/${slug}`);
 
 
     // ===== Comparsa degli elementi ".reveal" =====
@@ -100,7 +106,7 @@
         const titolo = $('.archive h2');
         if (!titolo) return;
         titolo.innerHTML = tag
-            ? `Articoli su: <span style="color: #af9168;">${escapaHTML(tag)}</span> <a href="articoli.html" style="font-size: 0.8rem; margin-left: 15px; text-decoration: underline; color: #888; font-weight: normal; cursor: pointer;">Mostra tutti</a>`
+            ? `Articoli su: <span style="color: #af9168;">${escapaHTML(tag)}</span> <a href="articoli" style="font-size: 0.8rem; margin-left: 15px; text-decoration: underline; color: #888; font-weight: normal; cursor: pointer;">Mostra tutti</a>`
             : SEZIONI[sezione] || 'Archivio Articoli';
     }
 
@@ -166,7 +172,7 @@
         ];
         const tris = $('.tris');
         tris.innerHTML = colonne.map(({ chiave, nome, testi }) => {
-            const elenco = daRadice('articoli.html') + (chiave ? `?sezione=${chiave}` : '');
+            const elenco = daRadice('articoli') + (chiave ? `?sezione=${chiave}` : '');
             const titolo = testi.length
                 ? `<a href="${elenco}">${nome} <i class="fa-solid fa-chevron-right"></i></a>`
                 : nome;
@@ -267,7 +273,7 @@
 
         const argomenti = perId('article-tags');
         argomenti.innerHTML = dati.tags.map((tag) =>
-            `<a class="clickable-tag" href="${daRadice('articoli.html')}?tag=${encodeURIComponent(tag.toLowerCase())}">${escapaHTML(tag)}</a>`
+            `<a class="clickable-tag" href="${daRadice('articoli')}?tag=${encodeURIComponent(tag.toLowerCase())}">${escapaHTML(tag)}</a>`
         ).join('');
 
         const testo = $('.article-body');
@@ -379,20 +385,20 @@
         const menu = perId('side-menu');
         if (!menu) return;
 
-        const pagina = location.pathname.split('/').pop() || 'index.html';
+        const pagina = location.pathname.split('/').pop();   // nella home è vuoto
         // Le rubriche entrano nel menu, prima di "Chi sono", quando hanno qualcosa dentro
         Object.entries(SEZIONI).forEach(([chiave, nome]) => {
             if (!ARCHIVIO.some((a) => a.sezione === chiave)) return;
             const voce = document.createElement('a');
-            voce.href = `${daRadice('articoli.html')}?sezione=${chiave}`;
+            voce.href = `${daRadice('articoli')}?sezione=${chiave}`;
             voce.textContent = nome;
-            menu.insertBefore(voce, menu.querySelector('a[href$="chi-sono.html"]'));
+            menu.insertBefore(voce, menu.querySelector('a[href$="chi-sono"]'));
         });
 
         const sezione = new URLSearchParams(location.search).get('sezione');
         const qui = SEZIONI[sezione] ? `${pagina}?sezione=${sezione}` : pagina;
         menu.querySelectorAll('a').forEach((link) => {
-            if (link.getAttribute('href').replace('../', '') === qui) link.classList.add('active');
+            if (link.getAttribute('href').replace(/^\.\.?\//, '') === qui) link.classList.add('active');
         });
 
         const apriChiudi = (e) => {
@@ -445,7 +451,7 @@
             // I tag nelle card non sono link, ma portano all'archivio filtrato
             if (e.target.classList.contains('tag')) {
                 e.preventDefault();
-                esciVerso(`${daRadice('articoli.html')}?tag=${encodeURIComponent(e.target.innerText.trim())}`);
+                esciVerso(`${daRadice('articoli')}?tag=${encodeURIComponent(e.target.innerText.trim())}`);
                 return;
             }
 
