@@ -33,7 +33,7 @@ const ARCHIVIO_ARTICOLI = [
         tags: ["Tibet","Buddhismo","Morte","Testi sacri"]
     },
     {
-        titolo: "Mizuko kuyō: l'aborto è una colpa?",
+        titolo: "Mizuko kuyō: l'aborto è una colpa",
         slug: "mizuko-kuyo",
         dataISO: "2026-05-07",
         anteprima: "Il rito funebre giapponese per i bambini abortiti",
