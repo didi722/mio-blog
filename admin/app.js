@@ -84,6 +84,20 @@
         return nome;
     }
 
+    // I PDF da linkare finiscono nel sito così come sono. Restituisce l'indirizzo
+    async function caricaDocumento(file) {
+        if (!/\.pdf$/i.test(file.name)) throw new Error('Il file non è un PDF');
+        if (file.size > 25 * 1024 * 1024) throw new Error('Il PDF supera i 25 MB');
+        const byte = new Uint8Array(await file.arrayBuffer());
+        const base = E.slug(file.name.replace(/\.[^.]+$/, '')) || 'documento';
+        let nome = `${base}.pdf`;
+        await archivio.pubblica(async (testa) => {
+            for (let i = 2; testa.file.has(`documenti/${nome}`); i++) nome = `${base}-${i}.pdf`;
+            return { [`documenti/${nome}`]: byte };
+        }, `Documento: ${base}`);
+        return `/documenti/${nome}`;
+    }
+
     function gestisciErrore(errore) {
         console.error(errore);
         const senzaRete = errore instanceof TypeError && /fetch|network|load failed/i.test(errore.message);
@@ -403,6 +417,7 @@
                 glossario: () => ({ ...contenuti.glossario, ...nuoviTermini }),
                 immagini: () => contenuti.immagini,
                 carica: caricaImmagine,
+                caricaDocumento,
                 nuovoTermine: (nome, definizione) => { nuoviTermini[nome] = definizione; },
             });
 
@@ -790,6 +805,7 @@
             glossario: () => contenuti.glossario,
             immagini: () => contenuti.immagini,
             carica: caricaImmagine,
+            caricaDocumento,
             nuovoTermine: () => {},
         });
 

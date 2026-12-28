@@ -574,7 +574,7 @@ window.Editor = (function () {
     });
 
     // titolo, sottotitolo e testo dell'articolo. Restituisce leggi() e aggiorna()
-    function creaFoglio({ barra, contesto, foglio, articolo, glossario, immagini, carica, suCambio, nuovoTermine }) {
+    function creaFoglio({ barra, contesto, foglio, articolo, glossario, immagini, carica, caricaDocumento, suCambio, nuovoTermine }) {
         let testo, biblio, attivo;
 
         // ----- Intestazione -----
@@ -644,8 +644,26 @@ window.Editor = (function () {
                 type: 'url', 'aria-label': 'Indirizzo', placeholder: 'https://', value: tratto?.marca.attrs.href || '',
                 onkeydown: (e) => { if (e.key === 'Enter') { e.preventDefault(); chiusa.chiudi('ok'); } },
             });
+            const stato = h('p', { class: 'stato-caricamento', role: 'status' });
+            const file = h('input', {
+                type: 'file', accept: 'application/pdf,.pdf', hidden: true,
+                onchange: async () => {
+                    if (!file.files[0]) return;
+                    scegli.disabled = true;
+                    stato.textContent = 'Caricamento…';
+                    try {
+                        campo.value = await caricaDocumento(file.files[0]);
+                        stato.textContent = '';
+                    } catch (errore) {
+                        stato.textContent = errore.message;
+                    }
+                    scegli.disabled = false;
+                    file.value = '';
+                },
+            });
+            const scegli = h('button', { type: 'button', onclick: () => file.click() }, 'Carica PDF');
             const chiusa = finestra({
-                titolo: 'Link', contenuto: campo,
+                titolo: 'Link', contenuto: h('div', {}, campo, h('div', { class: 'larghezze' }, scegli), file, stato),
                 azioni: [
                     ...(tratto ? [{ testo: 'Rimuovi', valore: 'rimuovi', classe: 'pericolo' }] : [{ testo: 'Annulla', valore: '' }]),
                     { testo: 'OK', valore: 'ok', classe: 'primario' },
