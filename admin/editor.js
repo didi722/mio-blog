@@ -85,7 +85,7 @@ window.Editor = (function () {
             },
             // Immagine: con didascalia diventa <figure>, senza resta una semplice immagine
             figure: {
-                group: 'blocco', content: 'inline*', draggable: true, isolating: true,
+                group: 'blocco', content: 'inline*', draggable: false, isolating: true,
                 attrs: { src: {}, alt: { default: '' }, align: { default: 'center' } },
                 parseDOM: [
                     {
@@ -391,7 +391,9 @@ window.Editor = (function () {
                 pos = $from.before(1);
                 tr = tr.replaceWith(pos, $from.after(1), nodo);
             } else {
-                pos = $from.after(1);
+                // Un'immagine col cursore in mezzo al testo va davanti al blocco, che le gira attorno
+                const davanti = nodo.type === T.figure && vista.state.doc.textBetween($from.pos, $from.end(1)) !== '';
+                pos = davanti ? $from.before(1) : $from.after(1);
                 tr = tr.insert(pos, nodo);
             }
         }
@@ -734,11 +736,17 @@ window.Editor = (function () {
             if (nome) inserisciBlocco(testo, T.figure.create({ src: `../immagini/${nome}`, align: 'center' }));
         }
 
-        async function incollaImmagine(file) {
+        async function incollaImmagine(file, meta) {
             const avviso = window.Ui.avviso('Caricamento…', { durata: 0 });
             try {
                 const nome = await carica(file);
-                inserisciBlocco(testo, T.figure.create({ src: `../immagini/${nome}`, align: 'center' }));
+                const figura = T.figure.create({ src: `../immagini/${nome}`, align: meta?.lato || 'center' });
+                if (meta) {
+                    const $qui = testo.state.doc.resolve(Math.min(meta.pos, testo.state.doc.content.size));
+                    testo.dispatch(testo.state.tr.insert($qui.depth ? $qui.before(1) : $qui.pos, figura));
+                } else {
+                    inserisciBlocco(testo, figura);
+                }
                 avviso.remove();
             } catch (errore) {
                 window.Ui.avviso(errore.message, { errore: true });
@@ -751,9 +759,106 @@ window.Editor = (function () {
             return [...dati.files].find((f) => f.type.startsWith('image/'));
         }
 
+        // ----- Spostare immagini e riquadri -----
+        // Porta un blocco davanti alla posizione data (calcolata sul testo di adesso)
+        function sposta(da, a, attributi) {
+            const nodo = testo.state.doc.nodeAt(da);
+            const tr = testo.state.tr.delete(da, da + nodo.nodeSize);
+            const qui = tr.mapping.map(a);
+            tr.insert(qui, nodo.type.create({ ...nodo.attrs, ...attributi }, nodo.content, nodo.marks));
+            tr.setSelection(nodo.type === T.figure
+                ? PM.NodeSelection.create(tr.doc, qui)
+                : PM.Selection.near(tr.doc.resolve(qui + 2), 1));
+            // Ogni spostamento si annulla da solo, anche se fatti uno subito dopo l'altro
+            testo.dispatch(PM.closeHistory(tr));
+            testo.focus();
+        }
+
+        function spostaDiUno(pos, verso) {
+            const { doc } = testo.state;
+            const i = doc.resolve(pos).index();
+            if (verso < 0) {
+                if (i) sposta(pos, pos - doc.child(i - 1).nodeSize);
+            } else {
+                const dopo = doc.maybeChild(i + 1);
+                // Oltre il paragrafo vuoto in fondo non c'è niente
+                if (!dopo || (i + 2 === doc.childCount && !dopo.content.size)) return;
+                sposta(pos, pos + doc.child(i).nodeSize + dopo.nodeSize);
+            }
+            testo.nodeDOM(trovaContesto().pos).scrollIntoView({ block: 'nearest' });
+        }
+
+        // Dove finirebbe un'immagine lasciata in (x, y): accanto a quale blocco e da che lato
+        function bersaglio(x, y, esclusa) {
+            const area = testo.dom.getBoundingClientRect();
+            const lato = x < area.left + area.width / 3 ? 'left' : x > area.right - area.width / 3 ? 'right' : 'center';
+            let trovato = null, ultimo = null;
+            testo.state.doc.forEach((blocco, pos) => {
+                if (trovato || pos === esclusa) return;
+                const el = testo.nodeDOM(pos);
+                // Le immagini e i riquadri di lato non contano: accanto hanno già del testo
+                if (getComputedStyle(el).float !== 'none') return;
+                ultimo = { pos, blocco, r: el.getBoundingClientRect() };
+                if (ultimo.r.bottom > y) trovato = ultimo;
+            });
+            const { pos, blocco, r } = trovato || ultimo;
+            const dopo = lato === 'center' && y > r.top + r.height / 2;
+            return { lato, area, pos: dopo ? pos + blocco.nodeSize : pos, y: dopo ? r.bottom : r.top };
+        }
+
+        // Trascinando un'immagine col mouse si vede dove andrà a finire
+        function trascina(inizio, img, posizione, suAvvio) {
+            let traccia = null, meta = null, giro = 0, x = inizio.clientX, y = inizio.clientY;
+            const fine = new AbortController();
+            const segui = () => {
+                meta = bersaglio(x, y, posizione());
+                const { lato, area } = meta;
+                const largo = area.width * (lato === 'center' ? 0.8 : 0.35);
+                const sinistra = { left: area.left, center: area.left + area.width * 0.1, right: area.right - largo }[lato];
+                Object.assign(traccia.style, {
+                    left: `${window.scrollX + sinistra}px`,
+                    top: `${window.scrollY + meta.y}px`,
+                    width: `${largo}px`,
+                    height: lato === 'center' ? '4px' : `${largo * img.naturalHeight / img.naturalWidth || largo}px`,
+                });
+            };
+            // Vicino ai bordi la pagina scorre
+            const scorri = () => {
+                const passo = y < 170 ? -12 : y > window.innerHeight - 60 ? 12 : 0;
+                if (traccia && passo) {
+                    window.scrollBy({ top: passo, behavior: 'instant' });
+                    segui();
+                }
+                giro = requestAnimationFrame(scorri);
+            };
+            const chiudi = (posa) => {
+                fine.abort();
+                cancelAnimationFrame(giro);
+                if (!traccia) return;
+                traccia.remove();
+                if (posa) sposta(posizione(), meta.pos, { align: meta.lato });
+            };
+            const ascolta = (dove, tipo, fai) => dove.addEventListener(tipo, fai, { signal: fine.signal });
+            img.setPointerCapture(inizio.pointerId);
+            ascolta(img, 'pointermove', (e) => {
+                x = e.clientX;
+                y = e.clientY;
+                if (!traccia) {
+                    if (Math.hypot(x - inizio.clientX, y - inizio.clientY) < 6) return;
+                    suAvvio();
+                    traccia = document.body.appendChild(h('div', { class: 'traccia-immagine' }));
+                    giro = requestAnimationFrame(scorri);
+                }
+                segui();
+            });
+            ascolta(img, 'pointerup', () => chiudi(true));
+            ascolta(img, 'pointercancel', () => chiudi(false));
+            ascolta(document, 'keydown', (e) => { if (e.key === 'Escape') chiudi(false); });
+        }
+
         // ----- Testo -----
         function vistaFigura(nodo, vista, posizione) {
-            const img = h('img', { contenteditable: 'false', draggable: 'true' });
+            const img = h('img', { contenteditable: 'false', draggable: 'false' });
             const didascalia = h('figcaption', { class: 'article-figcaption', 'data-segnaposto': 'Didascalia' });
             const dom = h('figure', {}, img, didascalia);
             const disegna = (n) => {
@@ -761,7 +866,16 @@ window.Editor = (function () {
                 img.alt = n.attrs.alt;
                 mostraImmagine(img, n.attrs.src);
             };
+            let trascinata = false;
+            img.addEventListener('pointerdown', (e) => {
+                trascinata = false;
+                // Col dito si scorre la pagina: per spostare ci sono le frecce
+                if (e.button !== 0 || e.pointerType === 'touch') return;
+                e.preventDefault();
+                trascina(e, img, posizione, () => { trascinata = true; });
+            });
             img.addEventListener('click', () => {
+                if (trascinata) return;
                 vista.dispatch(vista.state.tr.setSelection(PM.NodeSelection.create(vista.state.doc, posizione())));
                 vista.focus();
             });
@@ -830,7 +944,7 @@ window.Editor = (function () {
                 const file = fileImmagine(evento.dataTransfer);
                 if (!file) return false;
                 evento.preventDefault();
-                incollaImmagine(file);
+                incollaImmagine(file, bersaglio(evento.clientX, evento.clientY));
                 return true;
             },
             transformPastedHTML(html) {
@@ -958,6 +1072,12 @@ window.Editor = (function () {
                     ...[['left', 'Sinistra'], ['center', 'Centro'], ['right', 'Destra']].map(([valore, nome]) => {
                         const el = azione(nome, () => modifica(pos, { align: valore }));
                         el.dataset.align = valore;
+                        return el;
+                    }),
+                    ...[[-1, '↑', 'Sposta su'], [1, '↓', 'Sposta giù']].map(([verso, segno, nome]) => {
+                        const el = azione(segno, () => spostaDiUno(pos, verso));
+                        el.title = nome;
+                        el.setAttribute('aria-label', nome);
                         return el;
                     }),
                 );

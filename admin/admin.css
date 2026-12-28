@@ -307,7 +307,9 @@ img.ProseMirror-separator { display: inline !important; margin: 0 !important; bo
 body #foglio .article-body { min-height: 40vh; counter-reset: nota; white-space: pre-wrap; }
 body #foglio .ProseMirror-selectednode, body #foglio .ProseMirror-selectednode img { outline: 3px solid var(--oro); }
 body #foglio .article-body li > p { margin: 0; }
-body #foglio .article-body figure img { min-height: 40px; cursor: pointer; }
+body #foglio .article-body figure img { min-height: 40px; cursor: grab; }
+/* Dove finirà l'immagine che si sta trascinando */
+.traccia-immagine { position: absolute; z-index: 30; box-sizing: border-box; pointer-events: none; border: 2px dashed var(--oro); border-radius: 6px; background: rgba(176, 147, 102, 0.28); }
 
 body #foglio .article-body sup.nota-link::after {
     counter-increment: nota;

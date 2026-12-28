@@ -878,17 +878,18 @@ body.loaded footer {
 
 /* Chi sono */
 .chi-sono {
-    display: grid;
-    grid-template-columns: 2fr 3fr;
-    gap: 50px;
-    align-items: center;
+    display: flow-root;
     max-width: 900px;
 }
 
+.chi-sono h2 { margin-top: 0; }
+
 /* Foto quadrata; il ritaglio scelto nell'editor arriva come misure sull'immagine */
 .ritratto {
+    float: left;
+    width: 40%;
+    margin: 0 40px 24px 0;
     position: relative;
-    align-self: start;
     aspect-ratio: 1;
     overflow: hidden;
     border-radius: 12px;
@@ -915,7 +916,8 @@ body.loaded footer {
     .evidenza-testo p { margin: 8px 0; font-size: 1rem; }
     .home .tris { grid-template-columns: 1fr; width: auto; padding: 0; gap: 24px; }
     .scheda-vuota { height: 100px; }
-    .chi-sono { grid-template-columns: 1fr; gap: 10px; padding-top: 25px; }
+    .chi-sono { padding-top: 25px; }
+    .ritratto { float: none; width: 100%; margin: 0 0 20px; }
 }
 
 
