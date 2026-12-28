@@ -5,7 +5,7 @@ const ARCHIVIO_ARTICOLI = [
         slug: "religione-oppio-dei-popoli",
         dataISO: "2026-01-20",
         anteprima: "L'idea più nota (e malinterpretata) di Marx",
-        immagine: "marx.png",
+        immagine: "marx.jpg",
         tags: ["Filosofia","Religione","Marx"]
     },
     {

@@ -439,9 +439,9 @@ window.Editor = (function () {
         img.src = indirizzo;
     }
 
-    const comeFile = (tela, tipo) => new Promise((risolvi) => tela.toBlob(risolvi, tipo, 0.82));
+    const comeFile = (tela, tipo) => new Promise((risolvi) => tela.toBlob(risolvi, tipo, 0.8));
 
-    // Riduce a 1600 px di lato e comprime; restituisce byte ed estensione
+    // Riduce a 1400 px di larghezza (2200 di altezza) e comprime; restituisce byte ed estensione
     async function preparaImmagine(file) {
         const originale = async (estensione) => ({ byte: new Uint8Array(await file.arrayBuffer()), estensione, blob: file });
         if (file.type === 'image/gif') return originale('gif');
@@ -449,11 +449,12 @@ window.Editor = (function () {
         const immagine = await createImageBitmap(file).catch(() => {
             throw new Error('Formato di immagine non supportato');
         });
-        const scala = Math.min(1, 1600 / Math.max(immagine.width, immagine.height));
+        const scala = Math.min(1, 1400 / immagine.width, 2200 / immagine.height);
         const tela = document.createElement('canvas');
         tela.width = Math.round(immagine.width * scala);
         tela.height = Math.round(immagine.height * scala);
         const contesto = tela.getContext('2d');
+        contesto.imageSmoothingQuality = 'high';
         contesto.drawImage(immagine, 0, 0, tela.width, tela.height);
 
         let blob = await comeFile(tela, 'image/webp');
