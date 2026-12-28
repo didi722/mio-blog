@@ -8,7 +8,7 @@
 
     const SITO = 'https://davidetomio.it';
     // Va aumentata insieme a quella di index.html quando cambia style.css
-    const VERSIONE_STILE = '9';
+    const VERSIONE_STILE = '10';
     const VERSIONE_SCRIPT = '9';
     // Oltre agli articoli veri e propri (senza sezione)
     const SEZIONI = { opinioni: 'Opinioni', letture: 'Letture' };
@@ -252,6 +252,14 @@ ${sezioneNote(note)}${sezioneBibliografia(a.bibliografia)}
 `;
     }
 
+    // Posizione dell'immagine dentro il riquadro quadrato. r: parte visibile, in
+    // frazioni dell'immagine (x, y = angolo; l, a = larghezza e altezza)
+    function stileRitaglio(r) {
+        if (!r) return '';
+        const pc = (n) => `${Math.round(n * 1e4) / 100}%`;
+        return `width:${pc(1 / r.l)};height:${pc(1 / r.a)};left:${pc(-r.x / r.l)};top:${pc(-r.y / r.a)}`;
+    }
+
     // La pagina Chi sono sta nella radice del sito, non in articoli/
     function chiSono(c) {
         const { html, note } = numeraNote(c.corpo.replace(/src="\.\.\/immagini\//g, 'src="immagini/'));
@@ -320,7 +328,7 @@ ${c.descrizione ? `    <meta name="description" content="${escAttr(c.descrizione
     </nav>
 
     <main class="container chi-sono">
-        <img src="immagini/${escAttr(c.immagine)}" alt="Davide Tomio">
+        <div class="ritratto"><img src="immagini/${escAttr(c.immagine)}" alt="Davide Tomio"${c.ritaglio ? ` style="${stileRitaglio(c.ritaglio)}"` : ''}></div>
         <div>
             <h2>${titolo}</h2>
             <div class="article-body">
@@ -404,5 +412,5 @@ ${[voce('', '1.0'), voce('articoli', '0.8'), voce('chi-sono', '0.5'), ...visibil
         return risultato;
     }
 
-    return { pagina, chiSono, database, sitemap, file, numeraNote, formattaData, escHTML, SEZIONI };
+    return { pagina, chiSono, stileRitaglio, database, sitemap, file, numeraNote, formattaData, escHTML, SEZIONI };
 });

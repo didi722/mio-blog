@@ -254,6 +254,27 @@ body #foglio .campo-titolo { font-size: clamp(1.7rem, 4vw, 2.5rem); font-weight:
 body #foglio .campo-sottotitolo { margin-top: 10px; font-size: 1.15rem; font-style: italic; line-height: 1.5; color: #555; }
 
 
+/* Foto di Chi sono: miniatura e ritaglio */
+button.copertina .ritratto { position: relative; display: block; width: 100%; aspect-ratio: 1; overflow: hidden; }
+button.copertina .ritratto img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; max-width: none; max-height: none; object-fit: cover; }
+
+.ritaglio {
+    position: relative;
+    width: min(360px, 100%, 60vh);
+    aspect-ratio: 1;
+    margin: 0 auto;
+    overflow: hidden;
+    border-radius: 12px;
+    background: #ece9e2;
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+}
+
+.ritaglio:active { cursor: grabbing; }
+.ritaglio img { position: absolute; max-width: none; pointer-events: none; }
+dialog input[type='range'] { display: block; width: min(360px, 100%); margin: 14px auto 0; padding: 0; border: 0; background: none; accent-color: var(--oro); }
+
 /* Chi sono: solo titolo e testo */
 #foglio.semplice .campo-sottotitolo,
 #foglio.semplice .bibliography-section,

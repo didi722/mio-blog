@@ -641,12 +641,101 @@
     }
 
 
+    // ===== Ritaglio =====
+
+    // Riquadro quadrato in cui spostare e ingrandire la foto. Restituisce la parte
+    // visibile in frazioni dell'immagine, o null se si annulla
+    async function scegliRitaglio(src, attuale) {
+        const img = h('img', { alt: '', draggable: 'false' });
+        const riquadro = h('div', { class: 'ritaglio', tabindex: '0', 'aria-label': 'Posizione della foto' }, img);
+        const zoom = h('input', { type: 'range', min: '1', max: '4', step: '0.01', value: '1', 'aria-label': 'Zoom' });
+        const chiusa = finestra({
+            titolo: 'Ritaglio', contenuto: h('div', {}, riquadro, zoom),
+            azioni: [{ testo: 'Annulla', valore: '' }, { testo: 'OK', valore: 'ok', classe: 'primario' }],
+        });
+        const conferma = document.querySelector('dialog[open] .azioni .primario');
+        conferma.disabled = true;
+
+        // lato del riquadro; misure dell'immagine mostrata; spostamento (sempre <= 0)
+        let lato = 0, base = 0, z = 1, x = 0, y = 0;
+        const largo = () => img.naturalWidth * base * z;
+        const alto = () => img.naturalHeight * base * z;
+        function disegna() {
+            x = Math.min(0, Math.max(lato - largo(), x));
+            y = Math.min(0, Math.max(lato - alto(), y));
+            Object.assign(img.style, { width: `${largo()}px`, height: `${alto()}px`, left: `${x}px`, top: `${y}px` });
+        }
+        // L'ingrandimento tiene fermo il centro del riquadro
+        function ingrandisci(nuovo) {
+            if (!lato) return;
+            const prima = z;
+            z = Math.min(4, Math.max(1, nuovo));
+            x = lato / 2 - (lato / 2 - x) * (z / prima);
+            y = lato / 2 - (lato / 2 - y) * (z / prima);
+            zoom.value = String(z);
+            disegna();
+        }
+        img.addEventListener('load', () => {
+            lato = riquadro.clientWidth;
+            base = lato / Math.min(img.naturalWidth, img.naturalHeight);
+            if (attuale) {
+                z = Math.min(4, Math.max(1, lato / attuale.l / (img.naturalWidth * base)));
+                x = -attuale.x * largo();
+                y = -attuale.y * alto();
+            } else {
+                x = (lato - largo()) / 2;
+                y = (lato - alto()) / 2;
+            }
+            zoom.value = String(z);
+            conferma.disabled = false;
+            disegna();
+        });
+        E.mostraImmagine(img, src);
+
+        zoom.addEventListener('input', () => ingrandisci(Number(zoom.value)));
+        riquadro.addEventListener('wheel', (e) => { e.preventDefault(); ingrandisci(z * (e.deltaY < 0 ? 1.08 : 1 / 1.08)); }, { passive: false });
+        const dita = new Map();
+        const distanza = () => {
+            const [a, b] = [...dita.values()];
+            return Math.hypot(a.x - b.x, a.y - b.y);
+        };
+        riquadro.addEventListener('pointerdown', (e) => {
+            riquadro.setPointerCapture(e.pointerId);
+            dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
+        });
+        riquadro.addEventListener('pointermove', (e) => {
+            const prima = dita.get(e.pointerId);
+            if (!prima) return;
+            const separazione = dita.size === 2 ? distanza() : 0;
+            dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
+            if (dita.size === 2) return ingrandisci(z * (distanza() / separazione || 1));
+            x += e.clientX - prima.x;
+            y += e.clientY - prima.y;
+            disegna();
+        });
+        ['pointerup', 'pointercancel'].forEach((tipo) => riquadro.addEventListener(tipo, (e) => dita.delete(e.pointerId)));
+        riquadro.addEventListener('keydown', (e) => {
+            const passo = { ArrowLeft: [10, 0], ArrowRight: [-10, 0], ArrowUp: [0, 10], ArrowDown: [0, -10] }[e.key];
+            if (!passo) return;
+            e.preventDefault();
+            x += passo[0];
+            y += passo[1];
+            disegna();
+        });
+
+        if ((await chiusa) !== 'ok' || !lato) return null;
+        const tondo = (n) => Math.round(n * 1e5) / 1e5;
+        return { x: tondo(-x / largo()), y: tondo(-y / alto()), l: tondo(lato / largo()), a: tondo(lato / alto()) };
+    }
+
+
     // ===== Chi sono =====
 
     function vistaChiSono(dove) {
         const pagina = contenuti.chiSono || CHI_SONO_VUOTO;
         let sha = contenuti.testa.file.get(CHI_SONO);
         let immagine = pagina.immagine;
+        let ritaglio = pagina.ritaglio || null;
         let salvato, cambiato = false;
 
         const statoSalvataggio = h('span', { class: 'stato', role: 'status' });
@@ -682,25 +771,37 @@
             onclick: async () => {
                 const nome = await foglio.scegliImmagine();
                 if (!nome) return;
+                if (nome !== immagine) ritaglio = null;
                 immagine = nome;
                 disegnaFoto();
                 suCambio();
+                await ritagliaFoto();
             },
         });
+        const bottoneRitaglio = h('button', { type: 'button', onclick: () => ritagliaFoto() }, 'Ritaglia');
+        async function ritagliaFoto() {
+            const scelto = await scegliRitaglio(`../immagini/${immagine}`, ritaglio);
+            if (!scelto) return;
+            ritaglio = scelto;
+            disegnaFoto();
+            suCambio();
+        }
         function disegnaFoto() {
+            bottoneRitaglio.hidden = !immagine;
             if (!immagine) return riquadroFoto.replaceChildren('Scegli immagine');
             const img = h('img', { alt: 'Foto' });
+            img.style.cssText = G.stileRitaglio(ritaglio);
             E.mostraImmagine(img, `../immagini/${immagine}`);
-            return riquadroFoto.replaceChildren(img);
+            return riquadroFoto.replaceChildren(h('span', { class: 'ritratto' }, img));
         }
         disegnaFoto();
 
         const gruppo = (nome, contenuto) => h('div', { class: 'gruppo' }, h('span', { class: 'nome-gruppo' }, nome), contenuto);
-        proprieta.append(gruppo('Foto', riquadroFoto), gruppo('Descrizione per Google', descrizione));
+        proprieta.append(gruppo('Foto', [riquadroFoto, bottoneRitaglio]), gruppo('Descrizione per Google', descrizione));
 
         const stato = () => {
             const { titolo, corpo } = foglio.leggi();
-            return { titolo, immagine, descrizione: descrizione.value.trim(), corpo };
+            return { titolo, immagine, ...(ritaglio && { ritaglio }), descrizione: descrizione.value.trim(), corpo };
         };
         const modificata = () => cambiato && JSON.stringify(stato()) !== salvato;
         salvato = JSON.stringify(stato());
