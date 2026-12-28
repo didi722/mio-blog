@@ -9,7 +9,7 @@
     const SITO = 'https://davidetomio.it';
     // Va aumentata insieme a quella di index.html quando cambia style.css
     const VERSIONE_STILE = '11';
-    const VERSIONE_SCRIPT = '9';
+    const VERSIONE_SCRIPT = '10';
     // Oltre agli articoli veri e propri (senza sezione)
     const SEZIONI = { opinioni: 'Opinioni', letture: 'Letture' };
 

@@ -868,3 +868,14 @@
         preparaCookie();
     });
 })();
+
+
+// I link verso altri siti e i PDF si aprono in una nuova scheda. Si decide al clic,
+// così vale anche per quelli aggiunti dopo il caricamento (note, glossario)
+document.addEventListener('click', (e) => {
+    const link = e.target.closest?.('a[href]');
+    if (!link || !/^https?:$/.test(link.protocol)) return;
+    if (link.hostname === location.hostname && !/\.pdf$/i.test(link.pathname)) return;
+    link.target = '_blank';
+    link.rel = 'noopener';
+}, true);
