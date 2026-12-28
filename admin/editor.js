@@ -502,6 +502,60 @@ window.Editor = (function () {
     }
 
 
+    // ===== Note incollate da un programma di scrittura =====
+
+    // Word, LibreOffice e Documenti (pagina esportata) scrivono il richiamo e il testo
+    // della nota come due link che si puntano a vicenda: questo è il nome del secondo
+    const NOTA_INCOLLATA = /#(_ftn\d+|_edn\d+|ftnt\d+|sd(?:foot|end)note\d+sym)$/;
+
+    // Il blocco che contiene il testo di una nota, dato il link che torna al richiamo
+    function bloccoNota(ritorno, richiamo) {
+        const noto = ritorno.closest('div[id^="ftn"], div[id^="edn"], div[id^="sdfootnote"], div[id^="sdendnote"]');
+        if (noto) return noto;
+        const riga = ritorno.closest('p, li');
+        const div = riga?.parentElement;
+        // Documenti: un <div> senza nome per ogni nota
+        return div?.tagName === 'DIV' && div.firstElementChild === riga && !div.contains(richiamo)
+            && [...div.querySelectorAll('a[href*="#ftnt_ref"]')].length === 1 ? div : riga;
+    }
+
+    // Trasforma le note del testo incollato in note dell'editor. Un richiamo senza
+    // il suo testo resta com'è: non si perde nulla
+    function convertiNote(corpo) {
+        const link = [...corpo.querySelectorAll('a')];
+        const usati = new Set();
+        for (const richiamo of link) {
+            const nome = NOTA_INCOLLATA.exec(richiamo.getAttribute('href') || '')?.[1];
+            const ritorno = nome && link.find((a) => (a.getAttribute('name') || a.id) === nome);
+            const blocco = ritorno && bloccoNota(ritorno, richiamo);
+            if (!blocco) continue;
+
+            const copia = blocco.cloneNode(true);
+            [...copia.querySelectorAll('a')].find((a) => (a.getAttribute('name') || a.id) === nome)?.remove();
+            const righe = [...copia.querySelectorAll('p, li')];
+            const html = (righe.length ? righe : [copia]).map((r) => r.innerHTML).join(' ');
+            const testo = scriviRighe(leggiRighe(schemaRiga, [html]))[0]?.replace(/^(&nbsp;|\s)+/, '');
+            if (!testo) continue;
+
+            const nota = corpo.ownerDocument.createElement('sup');
+            nota.className = 'nota-link';
+            nota.dataset.nota = testo;
+            // Si sostituisce anche l'eventuale apice che avvolge il solo richiamo
+            let vecchio = richiamo;
+            while (['SUP', 'SPAN'].includes(vecchio.parentElement.tagName)
+                && vecchio.parentElement.textContent.trim() === richiamo.textContent.trim()) {
+                vecchio = vecchio.parentElement;
+            }
+            vecchio.replaceWith(nota);
+            usati.add(blocco);
+        }
+        usati.forEach((blocco) => blocco.remove());
+        // La riga di separazione che Word mette sopra le note
+        corpo.querySelectorAll('[style*="footnote-list"], [style*="endnote-list"]')
+            .forEach((lista) => { if (!lista.textContent.trim()) lista.remove(); });
+    }
+
+
     // ===== Il foglio dell'articolo =====
 
     const ICONE = {
@@ -780,6 +834,7 @@ window.Editor = (function () {
             },
             transformPastedHTML(html) {
                 const corpo = leggiHTML(html);
+                convertiNote(corpo);
                 corpo.querySelectorAll('script, style, sup.nota-link:not([data-nota])').forEach((e) => e.remove());
                 // Solo immagini che stanno sul sito
                 corpo.querySelectorAll('img').forEach((img) => {
