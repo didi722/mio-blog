@@ -253,6 +253,13 @@ body #foglio .campo-titolo { font-size: clamp(1.7rem, 4vw, 2.5rem); font-weight:
 body #foglio .campo-sottotitolo { margin-top: 10px; font-size: 1.15rem; font-style: italic; line-height: 1.5; color: #555; }
 
 
+/* Chi sono: solo titolo e testo */
+#foglio.semplice .campo-sottotitolo,
+#foglio.semplice .bibliography-section,
+.strumenti.semplice button[title='Nota'],
+.strumenti.semplice button[title='Glossario'] { display: none; }
+
+
 /* ===== ProseMirror ===== */
 
 .ProseMirror {

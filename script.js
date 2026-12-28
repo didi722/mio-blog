@@ -102,7 +102,37 @@
             : SEZIONI[sezione] || 'Archivio Articoli';
     }
 
-    // Home: l'ultimo articolo in grande, i tre precedenti, le rubriche e gli argomenti
+    // Più schede nello stesso posto: si sfogliano col dito o coi puntini,
+    // e da sole ogni 6 secondi se nessuno le sta guardando da vicino
+    function preparaSchedeScorrevoli(blocco) {
+        const pista = blocco.querySelector('.scorri-pista');
+        const puntini = [...blocco.querySelectorAll('.puntini button')];
+        if (puntini.length < 2) return;
+
+        const quale = () => Math.round(pista.scrollLeft / pista.clientWidth);
+        const vai = (i) => pista.scrollTo({ left: i * pista.clientWidth, behavior: 'smooth' });
+        let ultimoMovimento = Date.now();
+        let sopra = false;
+
+        pista.addEventListener('scroll', () => {
+            ultimoMovimento = Date.now();
+            puntini.forEach((p, i) => p.classList.toggle('attivo', i === quale()));
+        }, { passive: true });
+        puntini.forEach((p, i) => p.addEventListener('click', () => vai(i)));
+
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+        blocco.addEventListener('pointerenter', () => { sopra = true; });
+        blocco.addEventListener('pointerleave', () => { sopra = false; ultimoMovimento = Date.now(); });
+        setInterval(() => {
+            if (sopra || document.hidden || blocco.querySelector(':focus-visible')) return;
+            if (Date.now() - ultimoMovimento < 6000) return;
+            ultimoMovimento = Date.now();
+            vai((quale() + 1) % puntini.length);
+        }, 500);
+    }
+
+    // Home: l'ultimo articolo in grande; sotto, tre colonne (gli articoli precedenti,
+    // l'ultima opinione, l'ultima lettura) e gli argomenti
     function preparaHome() {
         const evidenza = $('.in-evidenza');
         if (!evidenza) return;
@@ -119,24 +149,39 @@
                 <a class="btn-view-all" href="${linkArticolo(ultimo.slug)}">Leggi <i class="fa-solid fa-chevron-right"></i></a>
             </div>`;
 
-        const griglia = $('.posts-grid:not(#related-posts-container)');
-        if (griglia && precedenti.length) disegnaArticoli(precedenti.slice(0, 3), griglia, 'home');
-
-        // Una rubrica compare quando ha almeno un testo pubblicato
-        $('.rubriche').innerHTML = Object.entries(SEZIONI).map(([chiave, nome]) => {
-            const testi = dalPiuRecente().filter((a) => a.sezione === chiave).slice(0, 3);
-            if (!testi.length) return '';
+        const colonne = [
+            { chiave: '', nome: 'Articoli', testi: precedenti.slice(0, 3) },
+            ...Object.entries(SEZIONI).map(([chiave, nome]) =>
+                ({ chiave, nome, testi: dalPiuRecente().filter((a) => a.sezione === chiave).slice(0, 1) })),
+        ];
+        const tris = $('.tris');
+        tris.innerHTML = colonne.map(({ chiave, nome, testi }) => {
+            const elenco = daRadice('articoli.html') + (chiave ? `?sezione=${chiave}` : '');
+            const titolo = testi.length
+                ? `<a href="${elenco}">${nome} <i class="fa-solid fa-chevron-right"></i></a>`
+                : nome;
+            const puntini = testi.length > 1 ? `
+                <div class="puntini">${testi.map((a, i) =>
+                    `<button type="button" class="${i ? '' : 'attivo'}" aria-label="${escapaHTML(a.titolo)}"></button>`).join('')}
+                </div>` : '';
             return `
-                <section class="rubrica rubrica-${chiave}">
-                    <h2><a href="${daRadice('articoli.html')}?sezione=${chiave}">${nome} <i class="fa-solid fa-chevron-right"></i></a></h2>
-                    <ul>${testi.map((a) => `
-                        <li><a href="${linkArticolo(a.slug)}">
-                            <img src="${daRadice('immagini/' + a.immagine)}" alt="" loading="lazy">
-                            <span><strong>${escapaHTML(a.titolo)}</strong>${escapaHTML(a.anteprima)}</span>
-                        </a></li>`).join('')}
-                    </ul>
+                <section class="tris-colonna reveal">
+                    <h2>${titolo}</h2>
+                    ${testi.length
+                        ? `<div class="scorri${puntini ? ' piu' : ''}"><div class="scorri-pista"></div>${puntini}</div>`
+                        : '<div class="scheda-vuota">In arrivo</div>'}
                 </section>`;
         }).join('');
+
+        colonne.forEach(({ testi }, i) => {
+            const colonna = tris.children[i];
+            const pista = colonna.querySelector('.scorri-pista');
+            if (!pista) return;
+            disegnaArticoli(testi, pista, 'home');
+            // Compare la colonna intera: le schede fuori vista non devono sfumare mentre scorrono
+            pista.querySelectorAll('.reveal').forEach((el) => el.classList.remove('reveal'));
+            preparaSchedeScorrevoli(colonna.querySelector('.scorri'));
+        });
 
         // Gli argomenti con almeno due testi, dal più frequente
         const quanti = new Map();

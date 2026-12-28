@@ -17,6 +17,8 @@
         copertina: '', visibile: false, corpo: '', bibliografia: [],
     };
     const GLOSSARIO = '_contenuti/glossario.json';
+    const CHI_SONO = '_contenuti/chi-sono.json';
+    const CHI_SONO_VUOTO = { titolo: 'Chi sono', immagine: '', descrizione: '', corpo: '' };
     const percorsoArticolo = (slug) => `_contenuti/articoli/${slug}.json`;
     const json = (dati) => `${JSON.stringify(dati, null, 2)}\n`;
     const lista = (articoli) => [...articoli].map(([slug, a]) => ({ slug, ...a }));
@@ -24,7 +26,7 @@
     const terminiUsati = (corpo) => new Set([...E.leggiHTML(corpo).querySelectorAll('span.term')].map((s) => s.dataset.term));
 
     let archivio = null;    // c'è solo dopo l'accesso; il token resta in memoria
-    let contenuti = null;   // { testa, articoli, glossario, immagini }
+    let contenuti = null;   // { testa, articoli, glossario, chiSono, immagini }
     let vista = null;       // { modificata?(), chiudi?() }
     let indirizzo = '';
 
@@ -45,6 +47,9 @@
             testa,
             articoli,
             glossario: JSON.parse(await archivio.leggi(testa.file.get(GLOSSARIO))),
+            chiSono: testa.file.has(CHI_SONO)
+                ? { ...CHI_SONO_VUOTO, ...JSON.parse(await archivio.leggi(testa.file.get(CHI_SONO))) }
+                : null,
             immagini: [...testa.file.keys()].filter((p) => /^immagini\/[^/]+$/.test(p)).map((p) => p.slice(9)),
         };
     }
@@ -59,7 +64,7 @@
             const c = await leggiContenuti(testa);
             const modifiche = cambia(c);
             for (const [slug, a] of c.articoli) if (!a.visibile) modifiche[`articoli/${slug}.html`] = null;
-            return { ...G.file(lista(c.articoli), c.glossario), ...modifiche };
+            return { ...G.file(lista(c.articoli), c.glossario, c.chiSono), ...modifiche };
         }, messaggio);
         // Si rilegge proprio il commit appena creato
         contenuti = await leggiContenuti(await archivio.testa(salvato));
@@ -130,7 +135,8 @@
             h('header', { class: 'testata' },
                 h('nav', {},
                     h('a', { href: '#articoli' }, 'Articoli'),
-                    h('a', { href: '#glossario' }, 'Glossario')),
+                    h('a', { href: '#glossario' }, 'Glossario'),
+                    h('a', { href: '#chi-sono' }, 'Chi sono')),
                 h('button', { type: 'button', onclick: esci }, 'Esci')),
             h('main', { id: 'vista' }));
         indirizzo = '';
@@ -229,10 +235,10 @@
 
         const dove = document.getElementById('vista');
         dove.replaceChildren();
-        document.querySelectorAll('.testata nav a').forEach((a) => {
-            a.classList.toggle('acceso', a.hash === (destinazione === '#glossario' ? '#glossario' : '#articoli'));
-        });
+        const voce = ['#glossario', '#chi-sono'].includes(destinazione) ? destinazione : '#articoli';
+        document.querySelectorAll('.testata nav a').forEach((a) => a.classList.toggle('acceso', a.hash === voce));
         if (destinazione === '#glossario') vista = vistaGlossario(dove);
+        else if (destinazione === '#chi-sono') vista = vistaChiSono(dove);
         else if (destinazione === '#nuovo') vista = vistaArticolo(dove, null);
         else if (destinazione.startsWith('#articolo/')) vista = vistaArticolo(dove, destinazione.slice(10));
         else vista = vistaElenco(dove);
@@ -549,30 +555,11 @@
         function anteprima() {
             const articolo = stato();
             const doc = new DOMParser().parseFromString(G.pagina(slug || 'anteprima', articolo), 'text/html');
-            doc.querySelectorAll('script, link[rel="icon"], #cookie-banner, #next-article-smart, .share-wrapper, #readingFloat, #backToTop, .related-articles, #trigger, .header-controls, #side-menu')
-                .forEach((el) => el.remove());
-            doc.querySelectorAll('img[src^="../immagini/"]').forEach((img) => {
-                const caricata = E.anteprime.get(img.getAttribute('src').slice(12));
-                if (caricata) img.setAttribute('src', caricata);
-            });
             const parole = doc.querySelector('.article-body').textContent.trim().split(/\s+/).filter(Boolean).length;
             doc.getElementById('reading-time').textContent = `Tempo di lettura stimato: ${Math.ceil(parole / 200)} min.`;
             const voci = { ...contenuti.glossario, ...nuoviTermini };
             doc.querySelectorAll('.term').forEach((t) => { t.title = E.testoSemplice(voci[t.dataset.term] || ''); });
-            doc.head.insertAdjacentHTML('afterbegin', '<base target="_blank">');
-            doc.head.insertAdjacentHTML('beforeend',
-                '<style>.biblio-content{max-height:none;opacity:1;transform:none}</style>');
-
-            const cornice = h('iframe', { title: 'Anteprima' });
-            cornice.srcdoc = `<!DOCTYPE html>${doc.documentElement.outerHTML}`;
-            const larghezza = (nome, valore) => h('button', {
-                type: 'button', onclick: () => { cornice.style.width = valore; },
-            }, nome);
-            finestra({
-                titolo: 'Anteprima', classe: 'anteprima',
-                contenuto: h('div', {}, h('div', { class: 'larghezze' }, larghezza('Computer', '100%'), larghezza('Telefono', '390px')), cornice),
-                azioni: [{ testo: 'Chiudi', valore: '', classe: 'primario' }],
-            });
+            finestraAnteprima(doc);
         }
 
         const scorciatoia = (e) => {
@@ -616,6 +603,152 @@
                 clearTimeout(attesa);
                 if (scarta && modificata()) localStorage.removeItem(chiaveBozza);
                 chiusa = true;
+                document.removeEventListener('keydown', scorciatoia);
+                foglio.distruggi();
+            },
+        };
+    }
+
+
+    // ===== Anteprima =====
+
+    // La pagina com'è sul sito, senza script né elementi di navigazione.
+    // base: per le pagine che non stanno in una cartella sotto la radice, come questa
+    function finestraAnteprima(doc, base) {
+        doc.querySelectorAll('script, link[rel="icon"], #cookie-banner, #next-article-smart, .share-wrapper, #readingFloat, #backToTop, .related-articles, #trigger, .header-controls, #side-menu')
+            .forEach((el) => el.remove());
+        doc.querySelectorAll('img[src*="immagini/"]').forEach((img) => {
+            const caricata = E.anteprime.get(img.getAttribute('src').replace(/^.*immagini\//, ''));
+            if (caricata) img.setAttribute('src', caricata);
+        });
+        doc.head.insertAdjacentHTML('afterbegin', `<base ${base ? `href="${base}" ` : ''}target="_blank">`);
+        doc.head.insertAdjacentHTML('beforeend',
+            '<style>.biblio-content{max-height:none;opacity:1;transform:none}</style>');
+
+        const cornice = h('iframe', { title: 'Anteprima' });
+        cornice.srcdoc = `<!DOCTYPE html>${doc.documentElement.outerHTML}`;
+        const larghezza = (nome, valore) => h('button', {
+            type: 'button', onclick: () => { cornice.style.width = valore; },
+        }, nome);
+        finestra({
+            titolo: 'Anteprima', classe: 'anteprima',
+            contenuto: h('div', {}, h('div', { class: 'larghezze' }, larghezza('Computer', '100%'), larghezza('Telefono', '390px')), cornice),
+            azioni: [{ testo: 'Chiudi', valore: '', classe: 'primario' }],
+        });
+    }
+
+
+    // ===== Chi sono =====
+
+    function vistaChiSono(dove) {
+        const pagina = contenuti.chiSono || CHI_SONO_VUOTO;
+        let sha = contenuti.testa.file.get(CHI_SONO);
+        let immagine = pagina.immagine;
+        let salvato, cambiato = false;
+
+        const statoSalvataggio = h('span', { class: 'stato', role: 'status' });
+        const bottoneSalva = h('button', { type: 'button', class: 'primario', onclick: () => salva() }, 'Salva');
+        const barra = h('div', { class: 'strumenti semplice', role: 'toolbar', 'aria-label': 'Formattazione' });
+        const contesto = h('div', { class: 'contesto' });
+        const tela = h('div', { class: 'foglio semplice', id: 'foglio' });
+        const proprieta = h('aside', { class: 'proprieta' });
+
+        dove.append(
+            h('div', { class: 'comandi' },
+                h('div', { class: 'riga-comandi' },
+                    h('a', { href: '#articoli', class: 'pulsante' }, '← Articoli'),
+                    statoSalvataggio,
+                    h('button', { type: 'button', onclick: () => anteprima() }, 'Anteprima'),
+                    bottoneSalva),
+                barra, contesto),
+            h('div', { class: 'disposizione' }, tela, proprieta));
+
+        const suCambio = () => { cambiato = true; statoSalvataggio.textContent = 'Non salvato'; };
+        const foglio = E.creaFoglio({
+            barra, contesto, foglio: tela, suCambio,
+            articolo: { titolo: pagina.titolo, sottotitolo: '', corpo: pagina.corpo, bibliografia: [] },
+            glossario: () => contenuti.glossario,
+            immagini: () => contenuti.immagini,
+            carica: caricaImmagine,
+            nuovoTermine: () => {},
+        });
+
+        const descrizione = h('textarea', { rows: 3, value: pagina.descrizione, oninput: suCambio });
+        const riquadroFoto = h('button', {
+            type: 'button', class: 'copertina',
+            onclick: async () => {
+                const nome = await foglio.scegliImmagine();
+                if (!nome) return;
+                immagine = nome;
+                disegnaFoto();
+                suCambio();
+            },
+        });
+        function disegnaFoto() {
+            if (!immagine) return riquadroFoto.replaceChildren('Scegli immagine');
+            const img = h('img', { alt: 'Foto' });
+            E.mostraImmagine(img, `../immagini/${immagine}`);
+            return riquadroFoto.replaceChildren(img);
+        }
+        disegnaFoto();
+
+        const gruppo = (nome, contenuto) => h('div', { class: 'gruppo' }, h('span', { class: 'nome-gruppo' }, nome), contenuto);
+        proprieta.append(gruppo('Foto', riquadroFoto), gruppo('Descrizione per Google', descrizione));
+
+        const stato = () => {
+            const { titolo, corpo } = foglio.leggi();
+            return { titolo, immagine, descrizione: descrizione.value.trim(), corpo };
+        };
+        const modificata = () => cambiato && JSON.stringify(stato()) !== salvato;
+        salvato = JSON.stringify(stato());
+
+        async function salva() {
+            if (bottoneSalva.disabled) return;
+            const dati = stato();
+            const manca = (!dati.titolo && 'Manca il titolo') || (!dati.immagine && 'Manca la foto');
+            if (manca) {
+                avviso(manca, { errore: true });
+                return;
+            }
+            bottoneSalva.disabled = true;
+            statoSalvataggio.textContent = 'Salvataggio…';
+            try {
+                await pubblica('Modifica: Chi sono', (c) => {
+                    if (c.testa.file.get(CHI_SONO) !== sha) {
+                        throw new Error('La pagina è stata modificata altrove: ricarica');
+                    }
+                    c.chiSono = dati;
+                    return { [CHI_SONO]: json(dati) };
+                });
+            } catch (errore) {
+                bottoneSalva.disabled = false;
+                statoSalvataggio.textContent = 'Non salvato';
+                gestisciErrore(errore);
+                return;
+            }
+            sha = contenuti.testa.file.get(CHI_SONO);
+            salvato = JSON.stringify(dati);
+            bottoneSalva.disabled = false;
+            statoSalvataggio.textContent = modificata() ? 'Non salvato' : 'Salvato';
+            avviso('Pubblicato: il sito si aggiorna in pochi minuti');
+        }
+
+        function anteprima() {
+            const doc = new DOMParser().parseFromString(G.chiSono(stato()), 'text/html');
+            finestraAnteprima(doc, '../');
+        }
+
+        const scorciatoia = (e) => {
+            if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+                e.preventDefault();
+                salva();
+            }
+        };
+        document.addEventListener('keydown', scorciatoia);
+
+        return {
+            modificata,
+            chiudi() {
                 document.removeEventListener('keydown', scorciatoia);
                 foglio.distruggi();
             },

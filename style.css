@@ -768,53 +768,85 @@ body.loaded footer {
 .evidenza-testo h2 a { color: var(--inchiostro); text-decoration: none; }
 .evidenza-testo p { font-size: 1.15rem; }
 .evidenza-testo .btn-view-all { margin-top: 10px; }
-.home .posts-grid { margin: 0; gap: 30px; }
+/* Home: tre colonne sotto l'articolo in evidenza */
+.home .tris { margin: 0; gap: 30px; align-items: start; }
+.tris-colonna { min-width: 0; }
 
-/* Home: rubriche */
-.rubriche {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
-    gap: 30px;
-    margin-top: 50px;
+.tris h2 {
+    margin: 0 0 12px;
+    font-size: 1rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
 }
 
-.rubriche:empty { display: none; }
+.tris h2 a { color: var(--inchiostro); text-decoration: none; }
+.tris h2 i { font-size: 0.75rem; color: var(--oro); }
 
-.rubrica {
-    padding: 20px 24px;
+.scorri {
+    position: relative;
+    overflow: hidden;
+    border-radius: 12px;
+    transition: transform 0.4s var(--curva-card), box-shadow 0.4s var(--curva-card);
+}
+
+.scorri:hover { transform: scale(1.025); box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15); }
+.scorri .post-card:hover { transform: none; box-shadow: none; }
+
+.scorri-pista {
+    display: flex;
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+}
+
+.scorri-pista::-webkit-scrollbar { display: none; }
+.scorri-pista > * { flex: 0 0 100%; min-width: 0; scroll-snap-align: start; }
+.scorri.piu .post-content { padding-bottom: 38px; }
+
+.puntini {
+    position: absolute;
+    z-index: 20;
+    left: 0;
+    right: 0;
+    bottom: 6px;
+    display: flex;
+    justify-content: center;
+    pointer-events: none;
+}
+
+.puntini button {
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    padding: 0;
+    background: none;
+    border: 0;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.puntini button::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.45);
+}
+
+.puntini button.attivo::before { background: #fff; }
+
+.scheda-vuota {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 400px;
+    color: #8a7450;
     background: var(--crema);
     border: 1px solid #eadfca;
     border-radius: 12px;
 }
-
-.rubrica h2 { margin: 0 0 12px; font-size: 1.3rem; }
-.rubrica h2 a { color: var(--inchiostro); text-decoration: none; }
-.rubrica h2 i { font-size: 0.8rem; color: var(--oro); }
-.rubrica ul { margin: 0; padding: 0; list-style: none; }
-.rubrica li + li { border-top: 1px solid #eadfca; }
-
-.rubrica li a {
-    display: flex;
-    gap: 16px;
-    align-items: center;
-    padding: 12px 0;
-    color: #333;
-    text-decoration: none;
-    line-height: 1.4;
-}
-
-.rubrica img {
-    flex: none;
-    width: 72px;
-    height: 72px;
-    object-fit: cover;
-    border-radius: 8px;
-}
-
-/* Le copertine dei libri sono verticali */
-.rubrica-letture img { width: 60px; height: 90px; border-radius: 4px; }
-.rubrica strong { display: block; font-size: 1.05rem; }
-.rubrica li a:hover strong { color: var(--oro); }
 
 /* Home: argomenti */
 .argomenti {
@@ -846,16 +878,18 @@ body.loaded footer {
     max-width: 900px;
 }
 
-.chi-sono img { width: 100%; height: auto; border-radius: 12px; }
-.chi-sono p { font-size: 1.15rem; }
+.chi-sono > img { width: 100%; height: auto; align-self: start; border-radius: 12px; }
+
+@media (max-width: 992px) {
+    .tris-colonna:first-child { grid-column: 1 / -1; }
+}
 
 @media (max-width: 768px) {
     .in-evidenza { grid-template-columns: 1fr; gap: 15px; margin: 15px 0 30px; }
     .evidenza-testo h2 { font-size: 1.6rem; }
     .evidenza-testo p { margin: 8px 0; font-size: 1rem; }
-    .home .posts-grid { width: auto; padding: 0; gap: 15px; }
-    .rubriche { grid-template-columns: 1fr; gap: 15px; margin-top: 30px; }
-    .rubrica { padding: 16px; }
+    .home .tris { grid-template-columns: 1fr; width: auto; padding: 0; gap: 24px; }
+    .scheda-vuota { height: 100px; }
     .argomenti { margin-top: 30px; }
     .chi-sono { grid-template-columns: 1fr; gap: 10px; padding-top: 25px; }
 }

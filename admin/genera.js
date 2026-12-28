@@ -8,7 +8,8 @@
 
     const SITO = 'https://davidetomio.it';
     // Va aumentata insieme a quella di index.html quando cambia style.css
-    const VERSIONE_STILE = '4';
+    const VERSIONE_STILE = '5';
+    const VERSIONE_SCRIPT = '4';
     // Oltre agli articoli veri e propri (senza sezione)
     const SEZIONI = { opinioni: 'Opinioni', letture: 'Letture' };
 
@@ -235,7 +236,7 @@ ${sezioneNote(note)}${sezioneBibliografia(a.bibliografia)}
 </button>
 
 <script src="../database.js?v=3"></script>
-<script src="../script.js?v=3"></script>
+<script src="../script.js?v=${VERSIONE_SCRIPT}"></script>
 
 <div id="cookie-banner" class="cookie-banner">
     <div class="cookie-content">
@@ -245,6 +246,103 @@ ${sezioneNote(note)}${sezioneBibliografia(a.bibliografia)}
         </div>
     </div>
 </div>
+
+</body>
+</html>
+`;
+    }
+
+    // La pagina Chi sono sta nella radice del sito, non in articoli/
+    function chiSono(c) {
+        const { html, note } = numeraNote(c.corpo.replace(/src="\.\.\/immagini\//g, 'src="immagini/'));
+        const titolo = escHTML(c.titolo);
+
+        return `<!DOCTYPE html>
+<!-- Generata dall'editor: le modifiche fatte a mano vengono sovrascritte -->
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>${titolo} - Davide Tomio</title>
+    <link rel="icon" href="https://davidetomio.it/immagini/logo.png" type="image/png">
+${c.descrizione ? `    <meta name="description" content="${escAttr(c.descrizione)}">\n` : ''}    <link rel="canonical" href="https://davidetomio.it/chi-sono.html">
+    <link href="https://fonts.googleapis.com/css2?family=Josefin+Sans:ital,wght@0,300;0,400;0,700;1,400&display=swap" rel="stylesheet">
+    <script>
+        // Le animazioni di ingresso nascondono i contenuti solo se JavaScript funziona
+        document.documentElement.classList.add('js');
+        addEventListener('load', function () {
+            if (!window.sitoAvviato) document.documentElement.classList.remove('js');
+        });
+    </script>
+    <link rel="stylesheet" href="style.css?v=${VERSIONE_STILE}">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script defer src="https://cloud.umami.is/script.js" data-website-id="18b729fd-53b5-4d74-b93a-8829beae9207"></script>
+</head>
+<body>
+
+    <header class="main-header">
+    <div class="header-content-brand">
+        <div class="brand">
+            <a href="index.html" class="logo-link">
+                <h1>Davide Tomio</h1>
+            </a>
+            <p class="subtitle">Storico delle religioni</p>
+        </div>
+    </div>
+</header>
+
+<div id="cookie-banner" class="cookie-banner">
+    <div class="cookie-content">
+        <p><strong>Questo sito non vende la tua privacy</strong>. Non usiamo cookie di terze parti, ma solo cookie funzionali per migliorare l'esperienza dell'utente. «Non va bene che ogni nostro movimento, ogni emozione, parola e desiderio siano catalogati, manipolati e poi indirizzati verso un futuro già deciso per far guadagnare qualcuno» (Shoshana Zuboff, <i>Il Capitalismo della Sorveglianza</i>). Leggi la <a href="../cookies.html">Cookie Policy</a>.</p>
+        <div class="cookie-buttons">
+            <button id="accept-cookies" class="cookie-btn accept">Accetta cookie funzionali</button>
+        </div>
+    </div>
+</div>
+
+<div class="header-controls">
+    <a href="https://instagram.com/davide.tomio?igsh=YzZ0Y3F6OHpnOTlq" target="_blank" class="instagram-link-header">
+        <i class="fa-brands fa-instagram"></i>
+    </a>
+    <div class="hamburger" id="hamburger">
+        <span></span><span></span><span></span>
+    </div>
+</div>
+
+<div id="trigger" class="trigger">
+    <i class="fa-solid fa-bars-staggered"></i>
+</div>
+
+    <nav class="side-menu" id="side-menu">
+        <a href="index.html">Home</a>
+        <a href="articoli.html">Articoli</a>
+        <a href="chi-sono.html">Chi sono</a>
+    </nav>
+
+    <main class="container chi-sono">
+        <img src="immagini/${escAttr(c.immagine)}" alt="Davide Tomio">
+        <div>
+            <h2>${titolo}</h2>
+            <div class="article-body">
+${html}
+            </div>
+${sezioneNote(note)}        </div>
+    </main>
+
+    <footer>
+        <div class="footer-content">
+            <div class="footer-social">
+                <a href="https://instagram.com/davide.tomio?igsh=YzZ0Y3F6OHpnOTlq" target="_blank">
+                    <i class="fa-brands fa-instagram instagram-icon-footer"></i> 
+                    Seguimi su Instagram!
+                </a>
+            </div>
+            <p>&copy; 2026 Davide Tomio</p>
+        </div>
+    </footer>
+
+    <script src="database.js?v=3"></script>
+    <script src="script.js?v=${VERSIONE_SCRIPT}"></script>
 
 </body>
 </html>
@@ -295,15 +393,16 @@ ${[voce('', '1.0'), voce('articoli.html', '0.8'), voce('chi-sono.html', '0.5'), 
     }
 
     // Tutti i file generati: { percorso: contenuto }
-    function file(articoli, glossario) {
+    function file(articoli, glossario, paginaChiSono) {
         const risultato = {
             'database.js': database(articoli, glossario),
             'sitemap.xml': sitemap(articoli),
         };
+        if (paginaChiSono) risultato['chi-sono.html'] = chiSono(paginaChiSono);
         articoli.filter((a) => a.visibile)
             .forEach((a) => { risultato[`articoli/${a.slug}.html`] = pagina(a.slug, a); });
         return risultato;
     }
 
-    return { pagina, database, sitemap, file, numeraNote, formattaData, escHTML, SEZIONI };
+    return { pagina, chiSono, database, sitemap, file, numeraNote, formattaData, escHTML, SEZIONI };
 });
