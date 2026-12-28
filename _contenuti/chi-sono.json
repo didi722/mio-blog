@@ -1,6 +1,12 @@
 {
   "titolo": "Chi sono",
   "immagine": "img-20251105-wa0142.webp",
+  "ritaglio": {
+    "x": 0.15982,
+    "y": 0.34533,
+    "l": 0.67568,
+    "a": 0.50667
+  },
   "descrizione": "Davide Tomio, storico delle religioni e ricercatore indipendente. Studia soprattutto il Giappone e il Buddhismo.",
   "corpo": "<p>Sono Davide Tomio, storico delle religioni e ricercatore indipendente.</p>\n<p>Trentino di origine ma veneziano acquisito, ho una laurea triennale in lingua e cultura giapponese e una magistrale in storia delle religioni. Diversi anni fa ho trovato la mia passione nello studio del buddhismo e delle sue diverse forme, e ho iniziato a leggere, studiare, scrivere quello che potevo. Più morta è una lingua, più polveroso è un manoscritto, e più la cosa mi interessa.</p>\n<p>Ho iniziato un dottorato sulla materialità nell'ascetismo laico giapponese premoderno, ma sono fuggito dall'accademia quasi subito. Ora scrivo quello che mi va quando mi va, mantenendo la mia libertà e la mia passione accesa.</p>\n<p>Il mio animale preferito è il geco.</p>"
 }
