@@ -445,7 +445,10 @@ body.loaded footer {
 
 @media (max-width: 768px) {
     .container {
-        width: 90%;
+        /* i margini interni stanno dentro la larghezza: niente sforamento a destra */
+        box-sizing: border-box;
+        width: 94%;
+        max-width: 94%;
         margin: 140px auto 20px auto;
         padding: 10px 25px 20px 25px;
     }
